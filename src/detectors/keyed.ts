@@ -42,6 +42,8 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
   ['vehicleId', ['vin', 'vehicleid', 'vehicleidentificationnumber', 'licenseplate', 'plate', 'platenumber']],
   ['iban', ['iban']],
   ['routingNumber', ['routingnumber', 'routingno', 'aba', 'abanumber', 'abaroutingnumber', 'rtn']],
+  ['diagnosis', ['diagnosis', 'diagnoses', 'diagnosiscode', 'dx', 'dxcode', 'icd10', 'icd10code', 'icdcode']],
+  ['medication', ['medication', 'medications', 'meds', 'drug', 'drugname', 'prescription', 'rx']],
   ['claimNumber', [
     'claimid', 'claimnumber', 'claimno', 'authorizationnumber', 'authnumber', 'priorauthnumber',
     'priorauthorizationnumber', 'referralid', 'referralnumber',

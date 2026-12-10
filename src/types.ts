@@ -24,6 +24,8 @@ export const KINDS = [
   'dateOfBirth',
   'personalDate',
   'dateTime',
+  'diagnosis',
+  'medication',
   'address',
   'city',
   'postalCode',

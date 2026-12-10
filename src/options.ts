@@ -32,7 +32,8 @@ Options:
   -n, --dry-run          Print the result to stdout; leave the clipboard alone
   -q, --quiet            Don't print the report
   -p, --paranoid         Also replace dates and times ("Wed Dec 09", "GMT-0500",
-                         "Eastern Standard Time"), which are left alone by default
+                         "Eastern Standard Time") and health details (diagnoses,
+                         ICD-10 codes, medications), which are left alone by default
       --seed <n>         Seed the fake-data generator (repeatable output)
   -c, --config <path>    Config file (default: ~/.config/scrub/config.json)
   -h, --help             Show this help
