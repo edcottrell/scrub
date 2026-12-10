@@ -1,0 +1,180 @@
+import { describe, expect, it, vi } from 'vitest';
+import { DEFAULT_CONFIG, certainActionFor, parseConfig, withIgnored, type Config } from '../src/config.js';
+import { effectiveSuspectMode, parseOptions } from '../src/options.js';
+import { contextLine, formatReport, maskOriginal } from '../src/report.js';
+import { run, type Deps } from '../src/run.js';
+import { applySpans, findLeaks, replaceLeftovers } from '../src/scrub.js';
+import { resolveSuspects, type Answer } from '../src/suspects.js';
+import type { Group, ReportEntry } from '../src/types.js';
+
+const SAMPLE = [
+  'Patient Name: Jane Q. Doe <jane.doe@acme.com>',
+  'SSN 123-45-6789, phone (610) 555-2187.',
+  'Contact Sarah Mitchell about ticket ZQ7781AB.',
+  'Thanks,',
+  'Jane Doe',
+].join('\n');
+
+function fakeDeps(input: string, answers: Answer[] = [], config: Config = DEFAULT_CONFIG) {
+  const written: string[] = [];
+  const logs: string[] = [];
+  const saved: Config[] = [];
+  const queue = [...answers];
+  const deps: Deps = {
+    readInput: async () => input,
+    writeOutput: async (text) => void written.push(text),
+    log: (text) => void logs.push(text),
+    loadConfig: async () => config,
+    saveConfig: async (c) => void saved.push(c),
+    ask: vi.fn(async () => queue.shift() ?? 'keep'),
+    style: (_f, t) => t,
+  };
+  return { deps, written, logs, saved };
+}
+
+const options = parseOptions(['--seed', '1']);
+
+describe('run', () => {
+  it('fakes certain values, asks about suspects, and writes the result', async () => {
+    const { deps, written, logs } = fakeDeps(SAMPLE, ['redact']);
+    const result = await run(options, 'ask', deps);
+    const output = written[0] ?? '';
+
+    expect(result.exitCode).toBe(0);
+    expect(deps.ask).toHaveBeenCalledTimes(1);
+    for (const secret of ['Jane', 'Doe', 'jane.doe@acme.com', '123-45-6789', '(610) 555-2187']) {
+      expect(output).not.toContain(secret);
+    }
+    expect(output).toMatch(/Contact \*{5} \*{8} about ticket [A-Z]{2}\d{4}[A-Z]{2}\./);
+    expect(output).toMatch(/\(\d{3}\) 555-01\d\d/);
+    expect(logs.join('\n')).not.toContain('123-45-6789');
+  });
+
+  it('redacts everything certain with --redact and leaves suspects alone with keep', async () => {
+    const { deps, written } = fakeDeps(SAMPLE);
+    await run(parseOptions(['--redact']), 'keep', deps);
+    expect(written[0]).toContain('SSN ***-**-****, phone (***) ***-****.');
+    expect(written[0]).toContain('Sarah Mitchell');
+  });
+
+  it('remembers values the user chose to ignore', async () => {
+    const { deps, saved } = fakeDeps('Contact Sarah Mitchell today', ['ignore']);
+    await run(options, 'ask', deps);
+    expect(saved[0]?.ignore).toEqual(['Sarah Mitchell']);
+  });
+
+  it('applies per-kind config actions', async () => {
+    const config = parseConfig({ actions: { email: 'keep' } });
+    const { deps, written } = fakeDeps('mail jane@acme.com', [], config);
+    await run(options, 'keep', deps);
+    expect(written[0]).toBe('mail jane@acme.com');
+  });
+
+  it('refuses empty input', async () => {
+    const { deps, written } = fakeDeps('   \n');
+    expect((await run(options, 'ask', deps)).exitCode).toBe(1);
+    expect(written).toEqual([]);
+  });
+
+  it('produces the same output for the same seed', async () => {
+    const a = fakeDeps(SAMPLE);
+    const b = fakeDeps(SAMPLE);
+    await run(options, 'fake', a.deps);
+    await run(options, 'fake', b.deps);
+    expect(a.written[0]).toBe(b.written[0]);
+  });
+});
+
+describe('resolveSuspects', () => {
+  const group = (value: string): Group => ({ kind: 'name', confidence: 'suspect', value, count: 1, firstStart: 0, firstEnd: 1 });
+
+  it('applies bulk answers to the remaining suspects without asking', async () => {
+    const ask = vi.fn<() => Promise<Answer>>().mockResolvedValueOnce('keep').mockResolvedValueOnce('redactAll');
+    const result = await resolveSuspects([group('A B'), group('C D'), group('E F'), group('G H')], ask);
+    expect(ask).toHaveBeenCalledTimes(2);
+    expect([...result.actions.values()]).toEqual(['keep', 'redact', 'redact', 'redact']);
+  });
+});
+
+describe('scrub helpers', () => {
+  const entry = (original: string, replacement: string): ReportEntry => ({
+    kind: 'name', confidence: 'certain', original, replacement, action: 'fake', count: 1,
+  });
+
+  it('applies spans in order', () => {
+    expect(applySpans('abc def ghi', [{ start: 8, end: 11, replacement: 'Z' }, { start: 0, end: 3, replacement: 'X' }])).toBe('X def Z');
+  });
+
+  it('replaces whole-value leftovers but not substrings of other words', () => {
+    expect(replaceLeftovers('Smith and Smithfield', [entry('Smith', 'Jones')])).toBe('Jones and Smithfield');
+  });
+
+  it('reports leaks', () => {
+    expect(findLeaks('Smithfield', [entry('Smith', 'Jones')])).toHaveLength(1);
+  });
+});
+
+describe('report', () => {
+  it('masks originals', () => {
+    expect(maskOriginal('Jane Smith')).toBe('J*** S****');
+    expect(maskOriginal('123-45-6789')).toBe('***-**-****');
+    expect(maskOriginal('8f3a9c')).toBe('******');
+  });
+
+  it('never prints originals', () => {
+    const report = formatReport({
+      entries: [
+        { kind: 'ssn', confidence: 'certain', original: '123-45-6789', replacement: '321-54-9876', action: 'fake', count: 2 },
+        { kind: 'name', confidence: 'suspect', original: 'Sarah Mitchell', replacement: 'Sarah Mitchell', action: 'keep', count: 1 },
+      ],
+      leaks: [],
+    });
+    expect(report).toContain('321-54-9876');
+    expect(report).not.toContain('123-45-6789');
+    expect(report).not.toContain('Sarah Mitchell');
+  });
+
+  it('shows a value in its line', () => {
+    const text = 'first line\nCall Sarah Mitchell soon\nlast';
+    expect(contextLine(text, 16, 30)).toBe('Call Sarah Mitchell soon');
+  });
+});
+
+describe('config', () => {
+  it('parses valid config and drops junk', () => {
+    expect(parseConfig({ defaultAction: 'redact', actions: { email: 'keep', bogus: 'fake', ssn: 'nope' }, ignore: ['A', 3] })).toEqual({
+      defaultAction: 'redact', actions: { email: 'keep' }, ignore: ['A'], stopwords: [],
+    });
+    expect(parseConfig('nonsense')).toEqual(DEFAULT_CONFIG);
+  });
+
+  it('adds ignored values once', () => {
+    expect(withIgnored({ ...DEFAULT_CONFIG, ignore: ['Acme'] }, ['acme', 'Blue Cross']).ignore).toEqual(['Acme', 'Blue Cross']);
+  });
+
+  it('prefers CLI override, then per-kind action, then default', () => {
+    const config = parseConfig({ actions: { email: 'redact' } });
+    const g = (kind: 'email' | 'ssn'): Group => ({ kind, confidence: 'certain', value: 'x', count: 1, firstStart: 0, firstEnd: 1 });
+    expect(certainActionFor(config)(g('email'))).toBe('redact');
+    expect(certainActionFor(config)(g('ssn'))).toBe('fake');
+    expect(certainActionFor(config, 'fake')(g('email'))).toBe('fake');
+  });
+});
+
+describe('options', () => {
+  it('parses flags', () => {
+    expect(parseOptions(['-r', '-s', 'redact', '--seed', '5', '-n'])).toMatchObject({ mode: 'redact', suspects: 'redact', seed: 5, dryRun: true });
+  });
+
+  it('rejects bad values', () => {
+    expect(() => parseOptions(['--suspects', 'maybe'])).toThrow(/--suspects/);
+    expect(() => parseOptions(['--seed', 'x'])).toThrow(/--seed/);
+  });
+
+  it('only asks when interactive and not reading stdin', () => {
+    expect(effectiveSuspectMode(parseOptions([]), true)).toBe('ask');
+    expect(effectiveSuspectMode(parseOptions([]), false)).toBe('keep');
+    expect(effectiveSuspectMode(parseOptions(['--stdin']), true)).toBe('keep');
+    expect(effectiveSuspectMode(parseOptions(['--stdin', '-s', 'fake']), true)).toBe('fake');
+  });
+});

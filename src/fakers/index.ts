@@ -1,0 +1,74 @@
+import { Faker, base, en } from '@faker-js/faker';
+import type { Action, Kind } from '../types.js';
+import { charSourceFrom, fakeByShape } from './shape.js';
+import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn } from './values.js';
+
+export function createFaker(seed?: number): Faker {
+  const faker = new Faker({ locale: [en, base] });
+  if (seed !== undefined) faker.seed(seed);
+  return faker;
+}
+
+type FakeFn = (original: string, faker: Faker, nameWords: Map<string, string>) => string;
+
+const shape: FakeFn = (original, faker) => fakeByShape(original, charSourceFrom(faker));
+
+const FAKERS: Record<Kind, FakeFn> = {
+  email: fakeEmail,
+  phone: fakePhone,
+  ssn: fakeSsn,
+  creditCard: fakeCreditCard,
+  ipAddress: fakeIpAddress,
+  jwt: fakeJwt,
+  dateOfBirth: fakeDate,
+  name: fakeName,
+  bearerToken: shape,
+  cookie: shape,
+  secret: shape,
+  username: shape,
+  insuranceId: shape,
+  claimNumber: shape,
+  idNumber: shape,
+  number: shape,
+  token: shape,
+};
+
+/** Replaces each letter/digit with `*`, keeping separators so the format stays recognizable. */
+export function redact(value: string): string {
+  return value.replace(/[\p{L}\p{N}]/gu, '*');
+}
+
+/**
+ * Hands out replacements and remembers them, so every occurrence of a value
+ * (and every reuse of a name word) gets the same substitute.
+ */
+export class ReplacementBook {
+  private readonly replacements = new Map<string, string>();
+  private readonly nameWords = new Map<string, string>();
+
+  constructor(private readonly faker: Faker) {}
+
+  replacementFor(kind: Kind, original: string, action: Action): string {
+    if (action === 'keep') return original;
+    const key = `${action}\u0000${original}`;
+    const known = this.replacements.get(key);
+    if (known !== undefined) return known;
+    const replacement = action === 'redact' ? redact(original) : this.fake(kind, original);
+    this.replacements.set(key, replacement);
+    return replacement;
+  }
+
+  private fake(kind: Kind, original: string): string {
+    const generate = (): string => FAKERS[kind](original, this.faker, this.nameWords);
+    return firstDifferent(generate, original);
+  }
+}
+
+/** Retries a generator a few times if it happens to reproduce the original. */
+export function firstDifferent(generate: () => string, original: string, attempts = 10): string {
+  for (let i = 0; i < attempts; i++) {
+    const candidate = generate();
+    if (candidate !== original) return candidate;
+  }
+  return redact(original);
+}

@@ -1,0 +1,80 @@
+# CLAUDE.md
+
+`scrub` is a TypeScript command-line tool that reads text from the clipboard, replaces sensitive
+values (emails, phone numbers, SSNs, tokens, insurance IDs, names, and so on) with realistic fakes
+or `*` redactions, asks the user about values it is unsure of, prints a report with the originals
+masked, and copies the result back to the clipboard. User-facing behavior and flags are documented
+in `README.md`; this file covers what you need to know to change the code.
+
+## Commands
+
+```sh
+npm install          # installs deps and builds dist/ (via the `prepare` script)
+npm test             # Vitest suite (test/*.test.ts)
+npm run typecheck    # tsc over src/ and test/ — run this as well as the tests
+npm run build        # compile src/ → dist/ (dist/cli.js is the `scrub` binary)
+npm run dev -- -n    # run from source with tsx; `-n` is a dry run that prints instead of copying
+```
+
+Run both `npm test` and `npm run typecheck` before calling a change done. Vitest does not
+type-check, so a test run can pass while `tsc` fails.
+
+## Architecture
+
+The pipeline in `src/run.ts` is: read input → load config → detect → group → ask about suspects →
+decide actions → replace → clean up leftovers → report → write output.
+
+- **Side effects live only in `src/io/` and `src/cli.ts`.** `run()` receives clipboard, terminal,
+  config-file and logging functions through a `Deps` object, so the whole pipeline is tested with
+  fakes (see `fakeDeps` in `test/pipeline.test.ts`). Keep new I/O behind `Deps`; don't import
+  `clipboardy`, `fs` or `process` from pure modules.
+- **Detectors** (`src/detectors/`) each return `Match` objects carrying a `kind`, a `confidence`
+  (`certain` = replaced automatically, `suspect` = the user is asked) and a numeric `priority`.
+  `resolveOverlaps` keeps the highest-priority match (then the longest) wherever matches overlap,
+  so a new detector's priority decides what it beats. Register new detectors in
+  `buildDetectors` in `src/detectors/index.ts`.
+- **Pattern detectors** are built with `fromPattern` (`src/detectors/pattern.ts`). Their regex
+  must have both the `g` (global) and `d` (match indices) flags, or it throws at startup. A named
+  capture group `v` marks the part of the match to replace, which is how labeled values like
+  `Member ID: ABC123` replace only `ABC123`.
+- **Grouping**: matches are collapsed to one `Group` per distinct value. A value matched as
+  `certain` anywhere becomes `certain` everywhere, and `promoteKnownNames` makes a suspect name
+  certain if all its words belong to an already-certain name.
+- **Fakers** (`src/fakers/`): `ReplacementBook` caches replacements so every occurrence of a value
+  gets the same substitute, and maps name words individually so "Jane Q. Doe", "Ms. Doe" and
+  "Jane Doe" stay one fake person. Kinds without a dedicated faker use `fakeByShape` (letters →
+  letters of the same case, digits → digits, punctuation unchanged). Adding a new `Kind` to
+  `KINDS` in `src/types.ts` requires an entry in the `FAKERS` table, which the compiler enforces.
+- **Cleanup** (`src/scrub.ts`): `replaceLeftovers` replaces standalone repeats of already-replaced
+  values that detectors missed; `findLeaks` warns when an original still appears inside other text.
+
+## Invariants — don't break these
+
+- **Never show an original value in full** in the report, prompts, errors or logs. Use
+  `maskOriginal` from `src/report.ts`. Digits are always masked.
+- **Fakes must not be real data**: emails use `example.com/.net/.org`, US phone numbers use the
+  fictional 555-01xx range, IP addresses use the RFC 5737 documentation ranges, credit-card fakes
+  stay Luhn-valid (they pass the card checksum) and JWT fakes stay decodable.
+- **A fake must differ from its original**: `firstDifferent` retries and falls back to redaction.
+- **Only the scrubbed text goes to stdout.** The report, prompts and messages go to stderr, so
+  `scrub --stdin --stdout > file` produces clean output.
+- **Cancelling (Ctrl-C) during prompts must leave the clipboard unchanged.**
+- `--seed` must make output deterministic; tests rely on it.
+
+## Conventions
+
+- ES modules with `NodeNext` resolution: relative imports end in `.js` even though the source is
+  `.ts`.
+- `strict` and `noUncheckedIndexedAccess` are on; handle `undefined` from indexing rather than
+  asserting it away.
+- Test fixtures must use obviously fake data (e.g. `jane.doe@acme.com`, `123-45-6789`). Never
+  paste real personal data into tests, examples or commit messages.
+- Requires Node 20.12 or later (`util.styleText` is used for terminal colors).
+
+## Known gaps
+
+Detection is pattern-based. It misses street addresses, names in ALL CAPS or lowercase, and ID
+numbers with no label in front of them. These are the most likely next features.
+
+The real clipboard read/write (`clipboardy`, which uses `pbcopy`/`pbpaste` on macOS) is not
+covered by the automated tests; check clipboard changes by hand with `npm run dev`.

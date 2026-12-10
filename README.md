@@ -1,0 +1,127 @@
+# scrub
+
+Scrubs sensitive values out of whatever text is on your clipboard. It replaces them with
+realistic fakes or `*` redactions, shows a report (with the originals masked), asks about
+values it isn't sure of, and copies the result back to the clipboard.
+
+```
+$ scrub
+[1/2] Possible name
+  Contact Sarah Mitchell at Springfield about the claim
+? Replace? [f]ake [r]edact [k]eep [i]gnore-always · rest: [a]fake [x]redact [s]keep (Frkiaxsh)
+
+Replaced 14 distinct value(s), 16 occurrence(s):
+  name         J*** Q. D**         →  Janae S. Kuvalis                  ×2  faked
+  email        j***.d**@a***-h…    →  kara.homenick90@example.com       ×1  faked
+  ssn          ***-**-****         →  163-74-4224                       ×1  faked
+  phone        (***) ***-****      →  (537) 555-0165                    ×1  faked
+  cookie       ****************    →  dce25e24c3bc0bbf63de49fc3ebc306b  ×1  faked
+  ...
+
+✓ Copied 1214 characters to the clipboard.
+```
+
+## Install
+
+Requires Node 20.12+.
+
+```sh
+npm install        # also builds dist/
+npm link           # puts `scrub` on your PATH
+```
+
+## Usage
+
+```
+scrub                      # clipboard → scrub → clipboard, asking about uncertain values
+scrub -r                   # redact confident matches instead of faking them
+scrub -s fake              # don't ask; fake uncertain values too
+scrub -n                   # dry run: print the result instead of copying it
+pbpaste | scrub --stdin --stdout -s redact > clean.txt
+scrub --seed 42            # same input + seed → same fakes
+```
+
+Ctrl-C during the questions cancels without touching the clipboard.
+
+## What it finds
+
+**Replaced automatically:**
+
+| Kind | Examples | Fake |
+|---|---|---|
+| email | `jane.doe@acme.com` | name-based address at `example.com/.net/.org` |
+| phone | `(610) 555-2187`, `+1 610…`, `+44 20 7946 0958` | same format; US numbers use fictional 555-01xx; country code kept |
+| ssn | `123-45-6789`, `SSN: 123456789` | valid-structure SSN, same separators |
+| creditCard | Luhn-valid 13–19 digits | same length/spacing and first digit, valid Luhn |
+| ipAddress | public IPv4 (not 127.x) | RFC 5737 documentation range (192.0.2.x etc.) |
+| jwt | `eyJ….eyJ….sig` | decodable JWT with fake `sub` |
+| bearerToken | `Authorization: Bearer …` | same shape |
+| cookie | values in `Cookie:` / `Set-Cookie:` (incl. `curl -H`) | same shape; hex stays hex |
+| secret | `api_key=…`, `"password": "…"`, `?access_token=…` | same shape |
+| username | `?user=jdoe`, `"username": "jdoe"` | same shape |
+| insuranceId | `Member ID:`, `Policy No.`, `Group #`, `MRN`, `Medicare` … | same shape |
+| claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |
+| idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
+| dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17, 1978` | random adult birthdate in the same format |
+| name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …` | first/last names from faker, initials kept as initials |
+
+**Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), single names
+after greetings and sign-offs (`Hi Marcus,`), bare numbers of 6+ digits, and opaque
+letter/digit tokens of 8+ characters. A suspect made only of words from a confidently found
+name (e.g. a `Jane Doe` signature after `Patient: Jane Q. Doe`) is replaced without asking.
+
+"Same shape" means letters become random letters of the same case, digits become digits,
+and punctuation stays put, so `PLN-55821-A` might become `EKL-77547-X`.
+
+## Consistency and cleanup
+
+- Every occurrence of a value gets the same replacement, and name words are mapped
+  individually, so `Jane Q. Doe`, `Jane Doe`, and `Ms. Doe` stay the same fake person.
+- After replacing, a cleanup pass catches any standalone repeats of replaced values that the
+  detectors missed, and the report warns if a replaced value still appears inside other text.
+- The report never shows originals in full: `Jane Smith` → `J*** S****`, digits always `*`.
+
+## Config
+
+`~/.config/scrub/config.json` (or `$XDG_CONFIG_HOME/scrub/config.json`, or `-c path`):
+
+```json
+{
+  "defaultAction": "fake",
+  "actions": { "email": "redact", "ipAddress": "keep" },
+  "ignore": ["Blue Cross Blue Shield", "Springfield Medical Center"],
+  "stopwords": ["Acme", "Portal"]
+}
+```
+
+- `defaultAction` — `fake` or `redact` for confident matches (`-f`/`-r` override it).
+- `actions` — per-kind `fake` / `redact` / `keep`.
+- `ignore` — values never flagged. Answering `i` at a prompt adds to this list.
+- `stopwords` — extra Title Case words that are never part of a name.
+
+## Code layout
+
+Pure logic and side effects are separate; only `src/io/` and `src/cli.ts` touch the
+clipboard, filesystem, or terminal, and `run()` takes those as injected dependencies.
+
+```
+src/
+  detectors/   one small detector per data type, plus overlap resolution and grouping
+  fakers/      shape-preserving and type-specific fakes, ReplacementBook (consistency)
+  scrub.ts     apply replacements, leftover cleanup, leak check
+  suspects.ts  question loop (ask function injected)
+  report.ts    masking, report table, context line
+  config.ts    config parsing/merging (pure)
+  options.ts   CLI flag parsing (pure)
+  run.ts       pipeline
+  io/          clipboard, stdin/stdout, config file, terminal prompt
+  cli.ts       entry point
+```
+
+`npm test` runs the Vitest suite; `npm run typecheck` checks source and tests.
+
+## Limits
+
+Detection is pattern-based. It will miss names written in ALL CAPS or lowercase, street
+addresses, and free-form IDs with no label, and it will sometimes ask about Title Case
+phrases that aren't names. Read the output before you paste it anywhere that matters.

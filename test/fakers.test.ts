@@ -1,0 +1,144 @@
+import { describe, expect, it } from 'vitest';
+import { passesLuhn } from '../src/detectors/identity.js';
+import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fakers/index.js';
+import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
+import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
+
+const faker = () => createFaker(1234);
+const shapeOf = (s: string): string => s.replace(/[0-9]/g, '9').replace(/[a-z]/g, 'a').replace(/[A-Z]/g, 'A');
+
+describe('fakeByShape', () => {
+  it.each(['AB12-cd34', 'XJH884512093', 'abc_DEF-123', 'PLN-55821-A'])('keeps character classes for %s', (value) => {
+    const fake = fakeByShape(value, charSourceFrom(faker()));
+    expect(shapeOf(fake)).toBe(shapeOf(value));
+    expect(fake).not.toBe(value);
+  });
+
+  it('keeps hex strings hex', () => {
+    const fake = fakeByShape('8f3a9c2e7b1d4f6a', charSourceFrom(faker()));
+    expect(fake).toMatch(/^[0-9a-f]{16}$/);
+  });
+
+  it('keeps leading zeros and non-zero leads', () => {
+    const fake = fakeByShape('0044 5123', charSourceFrom(faker()));
+    expect(fake[0]).toBe('0');
+    expect(fake[5]).not.toBe('0');
+  });
+});
+
+describe('shape helpers', () => {
+  it('detects hex casing', () => {
+    expect(hexCasing('deadbeef01')).toBe('lower');
+    expect(hexCasing('DEADBEEF01')).toBe('upper');
+    expect(hexCasing('deadbeef')).toBeUndefined();
+    expect(hexCasing('xyz12345')).toBeUndefined();
+  });
+
+  it('pours digits into a template', () => {
+    expect(pourDigits('(___) ' + '000-0000', '5551234')).toBe('(___) 555-1234');
+  });
+
+  it('matches case', () => {
+    expect(matchCase('SMITH', 'Jones')).toBe('JONES');
+    expect(matchCase('smith', 'Jones')).toBe('jones');
+    expect(matchCase('Smith', 'Jones')).toBe('Jones');
+  });
+});
+
+describe('value fakers', () => {
+  it('fakes emails on reserved example domains', () => {
+    expect(fakeEmail('jane@acme.com', faker())).toMatch(/^[a-z0-9._+-]+@example\.(com|net|org)$/);
+  });
+
+  it('fakes US phones as 555-01xx in the same format', () => {
+    expect(fakePhone('(610) 555-2187', faker())).toMatch(/^\(\d{3}\) 555-01\d\d$/);
+    expect(fakePhone('+1 610 555 2187', faker())).toMatch(/^\+1 \d{3} 555 01\d\d$/);
+  });
+
+  it('keeps international country codes', () => {
+    expect(fakePhone('+44 20 7946 0958', faker())).toMatch(/^\+44 \d\d \d{4} \d{4}$/);
+  });
+
+  it('fakes valid-looking SSNs in the same format', () => {
+    const ssn = fakeSsn('123-45-6789', faker());
+    expect(ssn).toMatch(/^(?!000|666|9)\d{3}-(?!00)\d{2}-(?!0000)\d{4}$/);
+    expect(fakeSsn('123456789', faker())).toMatch(/^\d{9}$/);
+  });
+
+  it('fakes Luhn-valid cards with the same network digit and spacing', () => {
+    const card = fakeCreditCard('4111 1111 1111 1111', faker());
+    expect(card).toMatch(/^4\d{3} \d{4} \d{4} \d{4}$/);
+    expect(passesLuhn(card)).toBe(true);
+  });
+
+  it('fakes IPs in documentation ranges', () => {
+    expect(fakeIpAddress('73.142.18.201', faker())).toMatch(/^(192\.0\.2|198\.51\.100|203\.0\.113)\.\d+$/);
+  });
+
+  it('fakes decodable JWTs', () => {
+    const jwt = fakeJwt('eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxIn0.abcdefghij', faker());
+    const [header, payload, signature] = jwt.split('.');
+    expect(JSON.parse(Buffer.from(header ?? '', 'base64url').toString())).toEqual({ alg: 'HS256', typ: 'JWT' });
+    expect(JSON.parse(Buffer.from(payload ?? '', 'base64url').toString())).toHaveProperty('sub');
+    expect(signature).toHaveLength(10);
+  });
+
+  it.each([
+    ['1978-04-17', /^\d{4}-\d{2}-\d{2}$/],
+    ['04/17/1978', /^\d{2}\/\d{2}\/\d{4}$/],
+    ['4-7-78', /^\d{1,2}-\d{1,2}-\d{2}$/],
+    ['April 17, 1978', /^[A-Z][a-z]{3,8} \d{1,2}, \d{4}$/],
+    ['Apr. 17 1978', /^[A-Z][a-z]{2}\. \d{1,2} \d{4}$/],
+  ])('fakes dates like %s in the same format', (original, pattern) => {
+    expect(fakeDate(original, faker())).toMatch(pattern);
+  });
+
+  it('formats dates exactly', () => {
+    const date = new Date(Date.UTC(1990, 0, 5));
+    expect(formatLike('04/17/1978', date)).toBe('01/05/1990');
+    expect(formatLike('4/7/78', date)).toBe('1/5/90');
+    expect(formatLike('APRIL 17, 1978', date)).toBe('JANUARY 5, 1990');
+  });
+
+  it('fakes names word by word and consistently', () => {
+    const words = new Map<string, string>();
+    const f = faker();
+    const full = fakeName('Jane Q. Doe', f, words);
+    const short = fakeName('Doe', f, words);
+    expect(full).toMatch(/^\S+ [A-Z]\. \S+$/);
+    expect(full.endsWith(short)).toBe(true);
+  });
+});
+
+describe('ReplacementBook', () => {
+  it('returns the same replacement for the same value', () => {
+    const book = new ReplacementBook(faker());
+    const a = book.replacementFor('email', 'jane@acme.com', 'fake');
+    expect(book.replacementFor('email', 'jane@acme.com', 'fake')).toBe(a);
+    expect(a).not.toBe('jane@acme.com');
+  });
+
+  it('redacts and keeps', () => {
+    const book = new ReplacementBook(faker());
+    expect(book.replacementFor('ssn', '123-45-6789', 'redact')).toBe('***-**-****');
+    expect(book.replacementFor('ssn', '123-45-6789', 'keep')).toBe('123-45-6789');
+  });
+
+  it('is repeatable with a seed', () => {
+    const a = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
+    const b = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
+    expect(a).toBe(b);
+  });
+});
+
+describe('redact', () => {
+  it('stars letters and digits only', () => {
+    expect(redact('jane.doe@acme.com')).toBe('****.***@****.***');
+  });
+});
+
+describe('firstDifferent', () => {
+  it('falls back to redaction when the generator keeps returning the original', () => {
+    expect(firstDifferent(() => 'same', 'same', 3)).toBe('****');
+  });
+});

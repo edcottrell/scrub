@@ -1,0 +1,85 @@
+import type { Detector, Group, Match } from '../types.js';
+import { email, intlPhone, usPhone } from './contact.js';
+import { creditCard, dateOfBirth, labeledSsn, ssn } from './identity.js';
+import { claimNumber, idNumber, insuranceId } from './labeled.js';
+import { greetingName, honorificName, labeledName, titleCaseRuns } from './names.js';
+import { DEFAULT_STOPWORDS } from './stopwords.js';
+import { longNumber, opaqueToken } from './suspects.js';
+import { bearerToken, cookie, ipAddress, jwt, secret, usernameJson, usernameParam } from './web.js';
+
+export interface DetectOptions {
+  /** Values (case-insensitive) that should never be flagged. */
+  readonly ignore?: readonly string[];
+  readonly extraStopwords?: readonly string[];
+}
+
+export function buildDetectors(extraStopwords: readonly string[] = []): Detector[] {
+  const stopwords = new Set([...DEFAULT_STOPWORDS, ...extraStopwords]);
+  return [
+    jwt, bearerToken, cookie, secret, usernameParam, usernameJson, email, labeledSsn, ssn, creditCard, usPhone, intlPhone, ipAddress,
+    dateOfBirth, insuranceId, claimNumber, idNumber, labeledName, honorificName,
+    titleCaseRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
+  ];
+}
+
+export function detectAll(text: string, options: DetectOptions = {}): Match[] {
+  const ignore = new Set((options.ignore ?? []).map((v) => v.toLowerCase()));
+  const found = buildDetectors(options.extraStopwords).flatMap((d) => d.find(text));
+  return resolveOverlaps(found.filter((m) => !ignore.has(m.value.toLowerCase())));
+}
+
+/** Keeps the highest-priority (then longest) match wherever matches overlap; returns them in text order. */
+export function resolveOverlaps(matches: readonly Match[]): Match[] {
+  const ranked = [...matches].sort((a, b) => b.priority - a.priority || b.end - b.start - (a.end - a.start) || a.start - b.start);
+  const kept: Match[] = [];
+  for (const m of ranked) {
+    if (!kept.some((k) => overlaps(k, m))) kept.push(m);
+  }
+  return kept.sort((a, b) => a.start - b.start);
+}
+
+function overlaps(a: Match, b: Match): boolean {
+  return a.start < b.end && b.start < a.end;
+}
+
+/** Collapses matches into one group per distinct value, in order of first appearance. */
+export function groupMatches(matches: readonly Match[]): Group[] {
+  const groups = new Map<string, Group>();
+  for (const m of matches) {
+    const existing = groups.get(m.value);
+    groups.set(m.value, existing ? mergeInto(existing, m) : toGroup(m));
+  }
+  return [...groups.values()];
+}
+
+function toGroup(m: Match): Group {
+  return { kind: m.kind, confidence: m.confidence, value: m.value, count: 1, firstStart: m.start, firstEnd: m.end };
+}
+
+/** A value matched confidently anywhere is treated as certain everywhere. */
+function mergeInto(group: Group, m: Match): Group {
+  const promote = group.confidence === 'suspect' && m.confidence === 'certain';
+  return {
+    ...group,
+    kind: promote ? m.kind : group.kind,
+    confidence: promote ? 'certain' : group.confidence,
+    count: group.count + 1,
+  };
+}
+
+/**
+ * A suspected name made only of words from a confidently detected name
+ * ("Jane Doe" after "Patient: Jane Q. Doe") is the same person, so it is certain too.
+ */
+export function promoteKnownNames(groups: readonly Group[]): Group[] {
+  const known = new Set(groups.filter((g) => g.kind === 'name' && g.confidence === 'certain').flatMap((g) => nameWords(g.value)));
+  return groups.map((g) => (isKnownName(g, known) ? { ...g, confidence: 'certain' } : g));
+}
+
+function isKnownName(group: Group, known: ReadonlySet<string>): boolean {
+  return group.kind === 'name' && group.confidence === 'suspect' && nameWords(group.value).every((w) => known.has(w));
+}
+
+function nameWords(value: string): string[] {
+  return value.split(/\s+/).filter((w) => !/^[A-Z]\.?$/.test(w)).map((w) => w.toLowerCase());
+}
