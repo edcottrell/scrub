@@ -18,7 +18,16 @@ export const bearerToken: Detector = fromPattern({
 
 const COOKIE_ATTRIBUTES = new Set(['path', 'domain', 'expires', 'max-age', 'samesite', 'secure', 'httponly', 'priority', 'partitioned', 'version', 'comment']);
 
-const COOKIE_HEADER = /\bcookie[ \t]*:[ \t]*(?<rest>[^\r\n'"]*)/gid;
+/**
+ * A `Cookie` / `Set-Cookie` header and the line of `name=value` pairs after it, written as
+ * `Set-Cookie: a=b` (raw HTTP, curl), `set-cookie<TAB>a=b` (a copied header table), or the
+ * header name alone on its line with the value on the next (as browser developer tools copy it).
+ * The last form needs the next line to start with `name=`, so prose ending in "cookie" is ignored.
+ */
+const COOKIE_HEADER = new RegExp(
+  String.raw`(?:\bcookie[ \t]*:|\bcookie\t|^[ \t]*(?:set-)?cookie[ \t]*\r?\n(?=[ \t]*[^=;\s]+=))[ \t]*(?<rest>[^\r\n'"]*)`,
+  'gimd',
+);
 const COOKIE_PAIR = /(?<name>[^=;\s]+)=(?<v>[^;\r\n]*)/gd;
 
 /** Values in `Cookie:` / `Set-Cookie:` headers, including inside `curl -H '...'`. */
@@ -49,7 +58,8 @@ function cookiePairsIn(rest: string, offset: number): Match[] {
 
 // Long, distinctive keywords may appear anywhere in a key (e.g. PHPSESSIONID, x-api-key);
 // short, ambiguous ones (sid, auth, pwd) must start the key or follow `_` / `-`.
-const LOOSE_KEYS = String.raw`session|token|secret|passw(?:or)?d|api[_-]?key|apikey|csrf|xsrf|jwt|private[_-]?key|access[_-]?key`;
+// `fedauth` covers federated sign-in cookies: FedAuth, HcFedAuth, HcFedAuth2, ...
+const LOOSE_KEYS = String.raw`session|token|secret|passw(?:or)?d|api[_-]?key|apikey|csrf|xsrf|jwt|private[_-]?key|access[_-]?key|fedauth`;
 const STRICT_KEYS = String.raw`sid|sess|auth|pwd|pin|otp`;
 const SECRET_KEY = String.raw`(?:[\w-]*?(?:${LOOSE_KEYS})[\w-]*|(?:[\w]*[_-])?(?:${STRICT_KEYS})(?:[_-][\w-]*)?)`;
 

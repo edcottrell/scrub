@@ -78,6 +78,27 @@ describe('web secrets', () => {
     ]);
   });
 
+  it.each([
+    ['header name on its own line', 'set-cookie\nHcFedAuth2=AF8Zhs1q734+; path=/; secure; HttpOnly'],
+    ['CRLF line endings', 'Set-Cookie\r\nHcFedAuth2=AF8Zhs1q734+; path=/\r\n'],
+    ['tab-separated header table', 'set-cookie\tHcFedAuth2=AF8Zhs1q734+; path=/; secure'],
+  ])('finds cookie values copied with the %s', (_form, text) => {
+    expect(found(text)).toEqual([['cookie', 'AF8Zhs1q734+']]);
+  });
+
+  it('ignores prose that merely ends a line with "cookie"', () => {
+    expect(found('I ate a cookie\nthen a=b happened')).toEqual([]);
+  });
+
+  it.each([
+    '{"HcFedAuth2": "AF8Zhs1q734+"}',
+    'document.cookie = "HcFedAuth=AF8Zhs1q734+"',
+    'HcFedAuth12=AF8Zhs1q734+',
+    'FedAuth=AF8Zhs1q734+',
+  ])('treats FedAuth and HcFedAuth{n} values as secrets wherever they appear: %s', (text) => {
+    expect(found(text)).toEqual([['secret', 'AF8Zhs1q734+']]);
+  });
+
   it('finds cookies inside curl commands', () => {
     expect(found(`curl -H 'Cookie: session=9f8e7d6c5b4a3' https://x.example`)).toEqual([['cookie', '9f8e7d6c5b4a3']]);
   });

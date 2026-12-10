@@ -57,8 +57,8 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | ipAddress | public IPv4 (not 127.x) | RFC 5737 documentation range (192.0.2.x etc.) |
 | jwt | `eyJ….eyJ….sig` | decodable JWT with fake `sub` |
 | bearerToken | `Authorization: Bearer …` | same shape |
-| cookie | values in `Cookie:` / `Set-Cookie:` (incl. `curl -H`) | same shape; hex stays hex |
-| secret | `api_key=…`, `"password": "…"`, `?access_token=…` | same shape |
+| cookie | values in `Cookie:` / `Set-Cookie:` headers, including `curl -H`, tab-separated header tables, and the header name alone on a line with the value below it (as browser developer tools copy it) | same shape; hex stays hex |
+| secret | `api_key=…`, `"password": "…"`, `?access_token=…`, `FedAuth`/`HcFedAuth`/`HcFedAuth2=…` | same shape |
 | username | `?user=jdoe`, `"username": "jdoe"` | same shape |
 | insuranceId | `Member ID:`, `Policy No.`, `Group #`, `MRN`, `Medicare` … | same shape |
 | claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |
