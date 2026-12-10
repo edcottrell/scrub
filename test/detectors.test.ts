@@ -446,6 +446,26 @@ describe('payment card details', () => {
   });
 });
 
+describe('apostrophes in names', () => {
+  const APOSTROPHES = ["'", '’', 'ʼ', '‘', '´', '′', '`'];
+
+  it.each(APOSTROPHES)('finds whole names written with %s', (a) => {
+    const name = (text: string): string[] => detectAll(text).filter((m) => m.kind === 'name').map((m) => m.value);
+    expect(name(`Contact Sean O${a}Brien today`)).toEqual([`Sean O${a}Brien`]);
+    expect(name(`Patient: Sean O${a}Brien`)).toEqual([`Sean O${a}Brien`]);
+    expect(name(`Dr. O${a}Brien`)).toEqual([`O${a}Brien`]);
+    expect(name(`PATIENT: O${a}BRIEN, SEAN`)).toEqual([`O${a}BRIEN, SEAN`]);
+    expect(name(`O${a}Brien, Sean`)).toEqual([`O${a}Brien, Sean`]);
+    expect(name(`SEAN O${a}BRIEN called`)).toEqual([`SEAN O${a}BRIEN`]);
+    expect(name(`Hi D${a}Angelo,`)).toEqual([`D${a}Angelo`]);
+    expect(found(`12 O${a}Neil St`)).toEqual([['address', `12 O${a}Neil St`]]);
+  });
+
+  it('still reads names inside Markdown code spans', () => {
+    expect(found('Run `Sean Mitchell` and `npm test`')).toEqual([['name', 'Sean Mitchell']]);
+  });
+});
+
 describe('addresses', () => {
   it.each([
     '123 Main St',

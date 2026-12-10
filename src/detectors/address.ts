@@ -1,4 +1,5 @@
 import type { Detector, Match } from '../types.js';
+import { NAME_JOINER } from './names.js';
 import { fromPattern, makeMatch } from './pattern.js';
 
 /**
@@ -43,7 +44,7 @@ const STATE_NAMES = [
 
 const GAP = String.raw`[ \t]+`;
 /** A street- or city-name word: Oak, O'Neil, Martin-Luther, 42nd, OAK. */
-const NAME_WORD = String.raw`(?:[A-Z][a-z]+(?:['’-][A-Z]?[a-z]+)*|[A-Z]{2,}(?:['’-][A-Z]+)*|\d{1,3}(?:st|nd|rd|th|ST|ND|RD|TH))`;
+const NAME_WORD = String.raw`(?:(?:[A-Z][${NAME_JOINER}])?[A-Z][a-z]+(?:[${NAME_JOINER}-][A-Z]?[a-z]+)*|(?:[A-Z][${NAME_JOINER}])?[A-Z]{2,}(?:[${NAME_JOINER}-][A-Z]+)*|\d{1,3}(?:st|nd|rd|th|ST|ND|RD|TH))`;
 const STATE = String.raw`(?:${STATE_CODES.join('|')}|${STATE_NAMES.map((s) => s.replace(' ', String.raw`[ \t]+`)).join('|')})`;
 const ZIP = String.raw`\d{5}(?:-\d{4})?`;
 const CITY = String.raw`${NAME_WORD}(?:${GAP}${NAME_WORD}){0,2}`;

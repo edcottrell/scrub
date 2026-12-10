@@ -106,5 +106,5 @@ function isKnownName(group: Group, known: ReadonlySet<string>): boolean {
 }
 
 function nameWords(value: string): string[] {
-  return value.split(/[\s,]+/).filter((w) => !/^[A-Z]\.?$/.test(w)).map((w) => w.toLowerCase());
+  return value.replace(/[’ʼ‘´′`]/g, "'").split(/[\s,]+/).filter((w) => !/^[A-Z]\.?$/.test(w)).map((w) => w.toLowerCase());
 }

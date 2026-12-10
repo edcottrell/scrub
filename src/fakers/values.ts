@@ -150,7 +150,8 @@ export function fakeName(original: string, faker: Faker, words: Map<string, stri
 /** One mapping per word, whatever its case or trailing period; each occurrence keeps its own case and period. */
 function fakeNameWord(word: string, isSurname: boolean, faker: Faker, words: Map<string, string>): string {
   const bare = word.replace(/\.$/, '');
-  const key = bare.toLowerCase();
+  // O'Brien, O’Brien and OʼBrien are one surname.
+  const key = bare.toLowerCase().replace(/[’ʼ‘´′`]/g, "'");
   const fake = words.get(key) ?? newNameWord(bare, isSurname, faker);
   words.set(key, fake);
   return matchCase(bare, fake) + (word.endsWith('.') ? '.' : '');
