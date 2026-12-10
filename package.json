@@ -2,6 +2,7 @@
   "name": "scrub",
   "version": "1.0.0",
   "description": "Redact or fake sensitive values in clipboard text",
+  "license": "MIT",
   "type": "module",
   "bin": {
     "scrub": "dist/cli.js"
