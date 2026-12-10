@@ -1,5 +1,6 @@
 import { Faker, base, en } from '@faker-js/faker';
 import type { Action, Kind } from '../types.js';
+import { fakeAddress, fakeCity, fakePostalCode } from './address.js';
 import { fakeDateTime } from './datetime.js';
 import { charSourceFrom, fakeByShape } from './shape.js';
 import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn } from './values.js';
@@ -23,6 +24,9 @@ const FAKERS: Record<Kind, FakeFn> = {
   jwt: fakeJwt,
   dateOfBirth: fakeDate,
   dateTime: fakeDateTime,
+  address: fakeAddress,
+  city: fakeCity,
+  postalCode: fakePostalCode,
   name: fakeName,
   bearerToken: shape,
   cookie: shape,

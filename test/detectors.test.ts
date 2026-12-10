@@ -190,6 +190,49 @@ describe('suspects', () => {
   });
 });
 
+describe('addresses', () => {
+  it.each([
+    '123 Main St',
+    '4500 N. Oak Grove Avenue, Apt 4B, Springfield, IL 62704-1234',
+    '77 W 42ND ST STE 300, NEW YORK, NY 10036',
+    '1600 Pennsylvania Avenue NW\nWashington, DC 20500',
+    'P.O. Box 1234, Austin, Texas 78701',
+    '221B Baker Street',
+    '12 1/2 Elm Rd #5',
+    'Springfield, IL 62704',
+  ])('finds %j whole', (address) => {
+    expect(certain(`Send it to ${address} today`)).toEqual([['address', address]]);
+  });
+
+  it('takes a labeled address whole, including the city after the comma', () => {
+    expect(certain('Address: 742 Evergreen Terrace, Springfield, OR 97477')).toEqual([
+      ['address', '742 Evergreen Terrace, Springfield, OR 97477'],
+    ]);
+  });
+
+  it.each([['ZIP: 62704', '62704'], ['Zip Code 62704-1234', '62704-1234'], ['Postal Code: K1A 0B1', 'K1A 0B1'], ['Postcode: SW1A 1AA', 'SW1A 1AA']])(
+    'finds the labeled postal code in %s',
+    (text, code) => {
+      expect(found(text)).toEqual([['postalCode', code]]);
+    },
+  );
+
+  it('reads address, city and ZIP fields but not ipAddress or emailAddress', () => {
+    expect(certain('{"address": "350 Fifth Avenue", "city": "New York", "billingZip": "10118", "ipAddress": "10.0.0.1"}')).toEqual([
+      ['address', '350 Fifth Avenue'],
+      ['city', 'New York'],
+      ['postalCode', '10118'],
+      ['ipAddress', '10.0.0.1'],
+    ]);
+    expect(kindForKey('emailAddress')).toBeUndefined();
+    expect(kindForKey('mainStreet')).toBeUndefined();
+  });
+
+  it.each(['3 Easy Steps to follow', 'Call 100 Main', 'Thanks, IN 12345', 'We sold 500 Blue Ridge units'])('does not treat %j as an address', (text) => {
+    expect(certain(text)).toEqual([]);
+  });
+});
+
 describe('keyed values in structured data', () => {
   const JSON_RECORD = '{"MemberId": "XJH884512093", "CardId": 88401723, "GroupId": "GRP-55821", "FirstName": "Jane", "LastName": "Doe", "DateOfBirth": "1978-04-17"}';
 

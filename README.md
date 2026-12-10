@@ -65,6 +65,9 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
 | dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17th, 1978`, `17-Apr-1978`, `1978-04-17T00:00:00Z` | random adult birthdate in the same format |
 | name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …` | first/last names from faker, initials kept as initials |
+| address | US street addresses with a number, name and suffix (`123 Main St`, `77 W 42ND ST STE 300`), PO boxes, and a following city/state/ZIP on the same or next line; `City, ST 12345` lines on their own | same layout: new numbers, a surname as the street name, a faker city; suffix, directions and state kept |
+| city | `city` / `town` fields in structured data | faker city |
+| postalCode | `ZIP: 62704`, `Postal Code: K1A 0B1`, `Postcode: SW1A 1AA`, `zip` / `postalCode` fields | same shape |
 
 **Fields in structured data** are recognized by their key, in JSON, JavaScript objects, query
 strings, `.env` files and YAML: `"FirstName": "Jane"`, `cardId: 88401723`, `?MemberId=…`,
@@ -142,6 +145,6 @@ src/
 
 ## Limits
 
-Detection is pattern-based. It will miss names written in ALL CAPS or lowercase, street
-addresses, and free-form IDs with no label, and it will sometimes ask about Title Case
+Detection is pattern-based. It will miss names written in ALL CAPS or lowercase, addresses
+outside the US or without a street suffix, and free-form IDs with no label, and it will sometimes ask about Title Case
 phrases that aren't names. Read the output before you paste it anywhere that matters.
