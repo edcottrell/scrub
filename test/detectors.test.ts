@@ -190,6 +190,59 @@ describe('suspects', () => {
   });
 });
 
+describe('known secret formats', () => {
+  // Keys are assembled at run time so the source never contains anything that looks like a real
+  // credential (GitHub's push protection blocks those, even fakes).
+  const fill = (n: number, unit = 'aB3'): string => unit.repeat(Math.ceil(n / unit.length)).slice(0, n);
+  const KEYS = {
+    github: 'gh' + 'p_' + fill(36),
+    githubFineGrained: 'github' + '_pat_' + fill(40),
+    stripe: ['sk', 'live', fill(24)].join('_'),
+    anthropic: 'sk-' + 'ant-api03-' + fill(40),
+    openai: 'sk-' + 'proj-' + fill(40),
+    aws: 'AK' + 'IA' + fill(16, 'ABC2'),
+    google: 'AI' + 'za' + fill(35),
+    slack: 'xo' + 'xb-' + '1234-5678-' + fill(20),
+  };
+
+  it.each(Object.entries(KEYS))('finds a %s key anywhere', (_name, key) => {
+    expect(found(`token was ${key}.`)).toEqual([['apiKey', key]]);
+  });
+
+  it('prefers the key format over a bearer token', () => {
+    expect(found(`Authorization: Bearer ${KEYS.github}`)).toEqual([['apiKey', KEYS.github]]);
+  });
+
+  it('finds a whole PEM private key block', () => {
+    const block = ['-----BEGIN', ' EC PRIVATE KEY-----\n', fill(64, 'MHcCAQ') + '\n' + fill(20, 'Ab9+/') + '\n', '-----END', ' EC PRIVATE KEY-----'].join('');
+    expect(found(`key:\n${block}\nend`)).toEqual([['privateKey', block]]);
+  });
+
+  it.each([
+    ['postgres://admin:S3cretPw!@db.internal:5432/app', 'admin', 'S3cretPw!'],
+    ['mongodb+srv://jdoe:hunter22@cluster0.example.net/test', 'jdoe', 'hunter22'],
+    ['https://bob:pa55word@example.com/', 'bob', 'pa55word'],
+  ])('finds the user name and password in %s', (url, user, password) => {
+    expect(found(url)).toEqual([['username', user], ['secret', password]]);
+  });
+
+  it.each(['x-api-key\n9f8e7d6c5b4a3f2e1d0c', 'X-API-KEY\r\n9f8e7d6c5b4a3f2e1d0c', 'x-api-key\t9f8e7d6c5b4a3f2e1d0c'])(
+    'finds a secret header value copied on the next line or after a tab: %j',
+    (text) => {
+      expect(found(text)).toEqual([['secret', '9f8e7d6c5b4a3f2e1d0c']]);
+    },
+  );
+
+  it('finds Azure storage account keys', () => {
+    const key = fill(40) + '==';
+    expect(found(`DefaultEndpointsProtocol=https;AccountName=acme;AccountKey=${key};`)).toEqual([['secret', key]]);
+  });
+
+  it.each(['see https://example.com/docs', 'I said sk-learn is great', 'session\nended early'])('ignores %j', (text) => {
+    expect(found(text)).toEqual([]);
+  });
+});
+
 describe('addresses', () => {
   it.each([
     '123 Main St',
