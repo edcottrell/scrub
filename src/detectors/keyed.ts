@@ -18,6 +18,12 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
     'policyholdername', 'cardholdername', 'guarantorname', 'beneficiaryname', 'claimantname', 'employeename',
   ]],
   ['dateOfBirth', ['dob', 'dateofbirth', 'birthdate', 'birthday', 'birthdt']],
+  ['personalDate', [
+    'dos', 'dateofservice', 'servicedate', 'servicefromdate', 'servicetodate', 'servicestartdate', 'serviceenddate',
+    'admitdate', 'admissiondate', 'dateofadmission', 'dischargedate', 'dateofdischarge', 'dod', 'dateofdeath',
+    'deathdate', 'visitdate', 'encounterdate', 'dateofinjury', 'injurydate', 'accidentdate', 'dateofaccident',
+    'proceduredate', 'surgerydate', 'incidentdate', 'lossdate', 'dateofloss',
+  ]],
   ['address', [
     'address', 'street', 'streetaddress', 'address1', 'address2', 'addressline1', 'addressline2', 'homeaddress',
     'mailingaddress', 'billingaddress', 'shippingaddress', 'residentialaddress', 'patientaddress', 'memberaddress',

@@ -4,7 +4,7 @@ import { fakeAddress, fakeCity, fakePostalCode } from './address.js';
 import { fakeDateTime } from './datetime.js';
 import { fakeApiKey, fakePrivateKey } from './secrets.js';
 import { charSourceFrom, fakeByShape } from './shape.js';
-import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn } from './values.js';
+import { fakeCreditCard, fakeDate, fakeRecentDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn } from './values.js';
 
 export function createFaker(seed?: number): Faker {
   const faker = new Faker({ locale: [en, base] });
@@ -24,6 +24,7 @@ const FAKERS: Record<Kind, FakeFn> = {
   ipAddress: fakeIpAddress,
   jwt: fakeJwt,
   dateOfBirth: fakeDate,
+  personalDate: fakeRecentDate,
   dateTime: fakeDateTime,
   address: fakeAddress,
   city: fakeCity,

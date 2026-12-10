@@ -5,7 +5,7 @@ import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
 import { fakeApiKey, fakePrivateKey } from '../src/fakers/secrets.js';
 import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
-import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
+import { fakeCreditCard, fakeDate, fakeRecentDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
 
 const faker = () => createFaker(1234);
 const shapeOf = (s: string): string => s.replace(/[0-9]/g, '9').replace(/[a-z]/g, 'a').replace(/[A-Z]/g, 'A');
@@ -117,6 +117,18 @@ describe('value fakers', () => {
     const short = fakeName('Doe', f, words);
     expect(full).toMatch(/^\S+ [A-Z]\. \S+$/);
     expect(full.endsWith(short)).toBe(true);
+  });
+});
+
+describe('fakeRecentDate', () => {
+  it('writes a date from the last ten years in the original format', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      const fake = fakeRecentDate('01/02/2026', createFaker(seed));
+      const [m = 0, d = 0, y = 0] = fake.split('/').map(Number);
+      expect(fake).toMatch(/^\d{2}\/\d{2}\/\d{4}$/);
+      expect(new Date(y, m - 1, d).getTime()).toBeLessThanOrEqual(Date.now());
+      expect(y).toBeGreaterThanOrEqual(new Date().getFullYear() - 10);
+    }
   });
 });
 

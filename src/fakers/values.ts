@@ -69,6 +69,12 @@ export function fakeDate(original: string, faker: Faker): string {
   return formatLike(original, date) ?? fakeByShape(original, charSourceFrom(faker));
 }
 
+/** A date within the last ten years (a visit, admission or death) written in the same format as the original. */
+export function fakeRecentDate(original: string, faker: Faker): string {
+  const date = faker.date.past({ years: 10 });
+  return formatLike(original, date) ?? fakeByShape(original, charSourceFrom(faker));
+}
+
 export function formatLike(original: string, date: Date): string | undefined {
   const [y, m, d] = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
   const iso = /^\d{4}([-/.]?)\d{2}\1\d{2}(?<time>[T ].*)?$/.exec(original);
