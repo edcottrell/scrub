@@ -243,6 +243,35 @@ describe('known secret formats', () => {
   });
 });
 
+describe('claims-style names', () => {
+  const named = (text: string): Array<[string, string]> =>
+    detectAll(text).filter((m) => m.kind === 'name').map((m) => [m.confidence, m.value]);
+
+  it.each([
+    ['Patient Name: JANE Q DOE', 'JANE Q DOE'],
+    ['PATIENT: DOE, JANE Q', 'DOE, JANE Q'],
+    ['Subscriber: Doe, Jane', 'Doe, Jane'],
+    ["PATIENT NAME: O'BRIEN, MARY-KATE DOB: 01/01/1980", "O'BRIEN, MARY-KATE"],
+    ['Name: Jane Doe Phone: 555-0100', 'Jane Doe'],
+  ])('replaces the labeled name in %j without the next label', (text, name) => {
+    expect(named(text)).toEqual([['certain', name]]);
+  });
+
+  it.each([['Doe, Jane', 'Doe, Jane'], ['Smith, John A.', 'Smith, John A.'], ['JANE DOE called', 'JANE DOE'], ["Signed, MARY O'BRIEN", "MARY O'BRIEN"]])(
+    'asks about the unlabeled name in %j',
+    (text, name) => {
+      expect(named(text)).toEqual([['suspect', name]]);
+    },
+  );
+
+  it.each(['PLEASE NOTE: ACCOUNT SUMMARY', 'THIS IS IMPORTANT', 'CLAIM DENIED FOR MEMBER', 'Yes, Please', 'However, John said'])(
+    'does not treat %j as a name',
+    (text) => {
+      expect(named(text)).toEqual([]);
+    },
+  );
+});
+
 describe('addresses', () => {
   it.each([
     '123 Main St',

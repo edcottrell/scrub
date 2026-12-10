@@ -68,7 +68,7 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
 | dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17th, 1978`, `17-Apr-1978`, `1978-04-17T00:00:00Z` | random adult birthdate in the same format |
 | personalDate | labeled dates of service, admission, discharge, death, injury, accident, visit or procedure (`Date of Service: 01/02/2026`, `DOS 01/02/2026 - 01/05/2026`, `Discharged on Jan 5, 2026`, `DOD: 3/4/2025`) and matching fields (`serviceDate`, `admitDate`, `dateOfDeath`) | a date from the last ten years in the same format |
-| name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …` | first/last names from faker, initials kept as initials |
+| name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …`, claims style after a label: `PATIENT: DOE, JANE Q`, `Subscriber: Doe, Jane` | first/last names from faker, initials kept as initials; each copy keeps its own case and Last, First order |
 | address | US street addresses with a number, name and suffix (`123 Main St`, `77 W 42ND ST STE 300`), PO boxes, and a following city/state/ZIP on the same or next line; `City, ST 12345` lines on their own | same layout: new numbers, a surname as the street name, a faker city; suffix, directions and state kept |
 | city | `city` / `town` fields in structured data | faker city |
 | postalCode | `ZIP: 62704`, `Postal Code: K1A 0B1`, `Postcode: SW1A 1AA`, `zip` / `postalCode` fields | same shape |
@@ -92,7 +92,7 @@ Time)` might become `Mon Mar 02 2013 00:27:38 GMT+0900 (Central European Standar
 fake weekday doesn't match the fake date's real weekday. `-r` redacts them instead, and
 `"actions": { "dateTime": "keep" }` in the config turns them off again.
 
-**Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), single names
+**Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), ALL CAPS runs of 2–4 words (`JANE DOE`, skipping common heading words like `PLEASE NOTE`), names in Last, First order (`Doe, Jane`), single names
 after greetings and sign-offs (`Hi Marcus,`), bare numbers of 6+ digits, and opaque
 letter/digit tokens of 8+ characters. A suspect made only of words from a confidently found
 name (e.g. a `Jane Doe` signature after `Patient: Jane Q. Doe`) is replaced without asking.
@@ -149,6 +149,6 @@ src/
 
 ## Limits
 
-Detection is pattern-based. It will miss names written in ALL CAPS or lowercase, addresses
+Detection is pattern-based. It will miss names written in lowercase or single ALL CAPS words, addresses
 outside the US or without a street suffix, and free-form IDs with no label, and it will sometimes ask about Title Case
 phrases that aren't names. Read the output before you paste it anywhere that matters.

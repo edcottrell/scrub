@@ -8,6 +8,11 @@ export const DEFAULT_STOPWORDS: readonly string[] = [
   'Is', 'It', 'Its', 'My', 'No', 'Not', 'Of', 'On', 'Or', 'Our', 'She', 'So', 'That', 'The', 'Their',
   'Then', 'There', 'These', 'They', 'This', 'Those', 'To', 'We', 'What', 'When', 'Where', 'Which',
   'Who', 'Why', 'With', 'You', 'Your', 'Yes', 'All', 'Any', 'Each', 'Some', 'Please', 'Note', 'Also',
+  // sentence openers that often precede a comma ("However, John said")
+  'However', 'Meanwhile', 'Otherwise', 'Therefore', 'Finally', 'Anyway', 'Again', 'Still', 'Instead',
+  'Unfortunately', 'Fortunately', 'Actually', 'Basically', 'Honestly', 'Sorry', 'Okay', 'Ok', 'Well', 'Now',
+  'First', 'Second', 'Third', 'Next', 'Later', 'Afterward', 'Afterwards', 'Additionally', 'Furthermore',
+  'Moreover', 'Similarly', 'Overall', 'Otherwise', 'Ideally', 'Hopefully', 'Thankfully', 'Interestingly',
   // correspondence
   'Dear', 'Hi', 'Hello', 'Hey', 'Thanks', 'Thank', 'Regards', 'Best', 'Sincerely', 'Cheers', 'Kind',
   'Warm', 'Respectfully', 'Re', 'Fwd', 'Fw', 'Subject', 'Sent', 'Cc', 'Bcc', 'Attn', 'Attention',

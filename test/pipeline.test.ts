@@ -84,6 +84,13 @@ describe('run', () => {
     expect(a.written[0]).toBe(b.written[0]);
   });
 
+  it('replaces ALL CAPS and Last, First copies of a known name without asking', async () => {
+    const { deps, written } = fakeDeps('Patient: Jane Q. Doe\nJANE DOE\nDoe, Jane');
+    await run(options, 'ask', deps);
+    expect(deps.ask).not.toHaveBeenCalled();
+    expect(written[0]).not.toMatch(/Jane|JANE|Doe|DOE/);
+  });
+
   it('replaces every sensitive field in a JSON record by default', async () => {
     const json = JSON.stringify({ MemberId: 'XJH884512093', CardId: '88401723', GroupId: 'GRP-55821', FirstName: 'Jane', LastName: 'Doe', DateOfBirth: '1978-04-17' }, null, 2);
     const { deps, written } = fakeDeps(json);
