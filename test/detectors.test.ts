@@ -28,6 +28,33 @@ describe('contact details', () => {
   it('finds international phones', () => {
     expect(found('London: +44 20 7946 0958')).toEqual([['phone', '+44 20 7946 0958']]);
   });
+
+  it.each([
+    '+1 (610) 555-2187', '(610)555-2187', '+16105552187', '610-555-2187 x123', '610-555-2187 ext. 45', '+1 (610) 555-2187 extension 7',
+    '+44 (0)20 7946 0958', '020 7946 0958', '(020) 7946 0958', '07700 900123', '02 9876 5432', '00 44 20 7946 0958', '0044 20 7946 0958',
+    '+33 1 23 45 67 89', '+91 98765 43210', '+81-3-1234-5678',
+  ])('finds phone %s whole, extension included', (phone) => {
+    expect(found(`call ${phone} now`)).toEqual([['phone', phone]]);
+  });
+
+  it.each([
+    ['Phone: 6105552187', '6105552187'],
+    ['Fax #: 555-2187', '555-2187'],
+    ['Mobile: +44 7700 900123', '+44 7700 900123'],
+    ['Home Phone: (610) 555-2187 ext 9', '(610) 555-2187 ext 9'],
+    ['{"phone": "610.555.2187"}', '610.555.2187'],
+  ])('finds the labeled phone in %j', (text, phone) => {
+    expect(certain(text)).toEqual([['phone', phone]]);
+  });
+
+  it('asks about an unformatted 10-digit number that is a valid North American phone', () => {
+    expect(detectAll('call 6105552187').map((m) => [m.kind, m.confidence])).toEqual([['phone', 'suspect']]);
+    expect(detectAll('id 9115551234').map((m) => m.kind)).toEqual(['number']);
+  });
+
+  it.each(['Work: 2019-2021', 'Total 1234567890.50'])('does not treat %j as a phone', (text) => {
+    expect(found(text).filter(([kind]) => kind === 'phone')).toEqual([]);
+  });
 });
 
 describe('identity numbers', () => {

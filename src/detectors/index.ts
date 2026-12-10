@@ -1,7 +1,7 @@
 import type { Detector, Group, Kind, Match } from '../types.js';
 import { postalCode, streetAddress } from './address.js';
 import { iban, labeledVin, mbi, routingNumber, vin } from './checksums.js';
-import { email, intlPhone, usPhone } from './contact.js';
+import { barePhone, e164NanpPhone, email, intlPhone, labeledPhone, nationalPhone, usPhone } from './contact.js';
 import { findDateTimes, maskDateTimes } from './datetime.js';
 import { creditCard, dateOfBirth, labeledSsn, personalDate, ssn } from './identity.js';
 import { icd10Code, labeledDiagnosis, labeledMedication } from './health.js';
@@ -31,9 +31,9 @@ export interface DetectOptions {
 export function buildDetectors(extraStopwords: readonly string[] = [], internalDomains: readonly string[] = []): Detector[] {
   const stopwords = new Set([...DEFAULT_STOPWORDS, ...extraStopwords]);
   return [
-    privateKey, jwt, apiKey, bearerToken, cookie, urlCredentials, secret, headerOnNextLine, usernameParam, usernameJson, unixPathUsername, windowsPathUsername, email, labeledSsn, ssn, streetAddress, postalCode, mbi, vin, labeledVin, iban, routingNumber, keyedValue, creditCard, usPhone, intlPhone, ipAddress, ipv6, macAddress, internalHostname(internalDomains),
+    privateKey, jwt, apiKey, bearerToken, cookie, urlCredentials, secret, headerOnNextLine, usernameParam, usernameJson, unixPathUsername, windowsPathUsername, email, labeledSsn, ssn, streetAddress, postalCode, mbi, vin, labeledVin, iban, routingNumber, keyedValue, creditCard, labeledPhone, usPhone, e164NanpPhone, intlPhone, nationalPhone, ipAddress, ipv6, macAddress, internalHostname(internalDomains),
     dateOfBirth, personalDate, icd10Code, labeledDiagnosis, labeledMedication, insuranceId, claimNumber, idNumber, labeledName, honorificName,
-    lastFirstNames(stopwords), titleCaseRuns(stopwords), capsNameRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
+    lastFirstNames(stopwords), titleCaseRuns(stopwords), capsNameRuns(stopwords), greetingName(stopwords), opaqueToken, barePhone, longNumber,
   ];
 }
 

@@ -57,6 +57,15 @@ describe('value fakers', () => {
     expect(fakeEmail('jane@acme.com', faker())).toMatch(/^[a-z0-9._+-]+@example\.(com|net|org)$/);
   });
 
+  it('keeps extensions, country codes and the trunk 0 of national numbers', () => {
+    expect(fakePhone('+1 (610) 555-2187 x123', faker())).toMatch(/^\+1 \(\d{3}\) 555-01\d\d x\d{3}$/);
+    expect(fakePhone('0044 20 7946 0958', faker())).toMatch(/^0044 \d{2} \d{4} \d{4}$/);
+    for (let seed = 0; seed < 30; seed++) {
+      expect(fakePhone('(020) 7946 0958', createFaker(seed))).toMatch(/^\(0[1-9]\d\) \d{4} \d{4}$/);
+      expect(fakePhone('02 9876 5432', createFaker(seed))).toMatch(/^0[1-9] \d{4} \d{4}$/);
+    }
+  });
+
   it('fakes US phones as 555-01xx in the same format', () => {
     expect(fakePhone('(610) 555-2187', faker())).toMatch(/^\(\d{3}\) 555-01\d\d$/);
     expect(fakePhone('+1 610 555 2187', faker())).toMatch(/^\+1 \d{3} 555 01\d\d$/);

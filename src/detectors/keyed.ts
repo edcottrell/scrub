@@ -31,6 +31,10 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
   ]],
   ['city', ['city', 'town']],
   ['postalCode', ['zip', 'zipcode', 'zip4', 'postalcode', 'postcode']],
+  ['phone', [
+    'phone', 'phonenumber', 'phoneno', 'telephone', 'tel', 'mobile', 'mobilephone', 'mobilenumber', 'cell',
+    'cellphone', 'fax', 'faxnumber', 'homephone', 'workphone', 'contactnumber',
+  ]],
   ['ssn', ['ssn', 'socialsecuritynumber', 'socialsecurityno']],
   ['insuranceId', [
     'memberid', 'membernumber', 'memberno', 'subscriberid', 'subscribernumber', 'groupid', 'groupnumber',
