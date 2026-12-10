@@ -65,8 +65,12 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | username | `?user=jdoe`, `"username": "jdoe"` | same shape |
 | username (paths) | the account name in `/Users/<name>/…`, `/home/<name>/…`, `C:\Users\<name>\…` (spaces allowed, JSON-escaped `\\` too); skips `Shared`, `Public` and placeholders like `$USER` | same shape; the same name elsewhere (a shell prompt) gets the same fake |
 | insuranceId | `Member ID:`, `Policy No.`, `Group #`, `MRN`, `Medicare` … | same shape |
+| mbi | Medicare Beneficiary Identifiers, anywhere: `1EG4-TE5-MK73`, `1EG4TE5MK73` | valid MBI format, same dashes |
+| vehicleId | VINs with a valid check digit anywhere, any VIN after `VIN:`, and labeled license plates | VIN: manufacturer and model year kept, valid check digit; plates same shape |
+| iban | IBANs that pass the mod-97 check, grouped or not | same country and grouping, valid check digits |
+| routingNumber | labeled (`Routing #`, `ABA`, `RTN`) US routing numbers that pass the ABA checksum | valid Federal Reserve prefix and checksum |
 | claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |
-| idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
+| idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI`, `Serial #`, `S/N`, `IMEI` … | same shape |
 | dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17th, 1978`, `17-Apr-1978`, `1978-04-17T00:00:00Z` | random adult birthdate in the same format |
 | personalDate | labeled dates of service, admission, discharge, death, injury, accident, visit or procedure (`Date of Service: 01/02/2026`, `DOS 01/02/2026 - 01/05/2026`, `Discharged on Jan 5, 2026`, `DOD: 3/4/2025`) and matching fields (`serviceDate`, `admitDate`, `dateOfDeath`) | a date from the last ten years in the same format |
 | name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …`, claims style after a label: `PATIENT: DOE, JANE Q`, `Subscriber: Doe, Jane` | first/last names from faker, initials kept as initials; each copy keeps its own case and Last, First order |

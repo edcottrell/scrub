@@ -35,9 +35,13 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
   ['insuranceId', [
     'memberid', 'membernumber', 'memberno', 'subscriberid', 'subscribernumber', 'groupid', 'groupnumber',
     'groupno', 'policyid', 'policynumber', 'policyno', 'cardid', 'planid', 'insuranceid', 'insurancenumber',
-    'medicareid', 'medicarenumber', 'mbi', 'medicaidid', 'medicaidnumber', 'mrn', 'medicalrecordnumber',
+    'medicaidid', 'medicaidnumber', 'mrn', 'medicalrecordnumber',
     'patientid', 'healthplanid',
   ]],
+  ['mbi', ['mbi', 'medicareid', 'medicarenumber', 'medicarebeneficiaryidentifier']],
+  ['vehicleId', ['vin', 'vehicleid', 'vehicleidentificationnumber', 'licenseplate', 'plate', 'platenumber']],
+  ['iban', ['iban']],
+  ['routingNumber', ['routingnumber', 'routingno', 'aba', 'abanumber', 'abaroutingnumber', 'rtn']],
   ['claimNumber', [
     'claimid', 'claimnumber', 'claimno', 'authorizationnumber', 'authnumber', 'priorauthnumber',
     'priorauthorizationnumber', 'referralid', 'referralnumber',
@@ -45,7 +49,7 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
   ['idNumber', [
     'accountnumber', 'accountno', 'acctnumber', 'acctno', 'caseid', 'casenumber', 'driverslicense',
     'driverlicense', 'licensenumber', 'passportnumber', 'passportno', 'employeeid', 'studentid', 'npi',
-    'ein', 'tin', 'itin', 'taxid',
+    'ein', 'tin', 'itin', 'taxid', 'serialnumber', 'serialno', 'imei', 'meid', 'deviceid',
   ]],
 ];
 
