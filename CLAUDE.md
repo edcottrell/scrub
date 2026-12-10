@@ -36,7 +36,20 @@ decide actions → replace → clean up leftovers → report → write output.
   (`certain` = replaced automatically, `suspect` = the user is asked) and a numeric `priority`.
   `resolveOverlaps` keeps the highest-priority match (then the longest) wherever matches overlap,
   so a new detector's priority decides what it beats. Register new detectors in
-  `buildDetectors` in `src/detectors/index.ts`.
+  `buildDetectors` in `src/detectors/index.ts`. Where they live:
+  - `contact.ts`: email; phones (US, E.164, international, national with trunk 0, labeled, bare)
+  - `identity.ts`: SSN, Luhn-valid cards, date of birth, labeled personal dates (service, death …)
+  - `cards.ts`: labeled card numbers, last four digits, expiration, CVV
+  - `checksums.ts`: MBI, VIN, IBAN, routing numbers (validated by their check rules)
+  - `secrets.ts`: provider API keys by prefix, PEM private keys, URL credentials, two-line headers
+  - `web.ts`: JWT, bearer tokens, cookies, `key=value` secrets, usernames in URLs/JSON, IPv4
+  - `network.ts`: IPv6, MAC, internal hostnames (plus the `internalDomains` config list)
+  - `address.ts`: US street addresses, city lines, postal codes
+  - `paths.ts`: user names in home-folder paths
+  - `keyed.ts`: any of the above found by its key in JSON, query strings, `.env` or YAML
+  - `names.ts`: labeled, honorific, Title Case, ALL CAPS, Last-First and greeting names
+  - `health.ts`: ICD-10 codes, diagnoses, medications (paranoid only)
+  - `datetime.ts`, `suspects.ts`: date/time masking (and paranoid faking); long numbers and tokens
 - **Pattern detectors** are built with `fromPattern` (`src/detectors/pattern.ts`). Their regex
   must have both the `g` (global) and `d` (match indices) flags, or it throws at startup. A named
   capture group `v` marks the part of the match to replace, which is how labeled values like
@@ -72,9 +85,11 @@ decide actions → replace → clean up leftovers → report → write output.
 
 - **Never show an original value in full** in the report, prompts, errors or logs. Use
   `maskOriginal` from `src/report.ts`. Digits are always masked.
-- **Fakes must not be real data**: emails use `example.com/.net/.org`, US phone numbers use the
-  fictional 555-01xx range, IP addresses use the RFC 5737 documentation ranges, credit-card fakes
-  stay Luhn-valid (they pass the card checksum) and JWT fakes stay decodable.
+- **Fakes must not be real data** where a reserved range exists: emails use `example.com/.net/.org`,
+  US phone numbers the fictional 555-01xx range, IPv4 the RFC 5737 documentation ranges, IPv6
+  `2001:db8::/32`, MACs the locally administered range. Where none exists, fakes are random but
+  pass the same checks as the original: cards stay Luhn-valid, VINs, IBANs and routing numbers
+  keep valid check digits, MBIs keep the MBI format, and JWTs stay decodable.
 - **A fake must differ from its original**: `firstDifferent` retries and falls back to redaction.
 - **Only the scrubbed text goes to stdout.** The report, prompts and messages go to stderr, so
   `scrub --stdin --stdout > file` produces clean output.
