@@ -57,6 +57,9 @@ decide actions → replace → clean up leftovers → report → write output.
   certain `dateTime` match at priority 25, below every other certain detector, and
   `src/fakers/datetime.ts` fakes it piece by piece. Don't add date words such as `Jan` or `Sun` to
   the stopwords to quiet the questions instead: that would hide real names like "Jan Smith" or "Sun Li".
+- **Paranoid-only kinds**: `PARANOID_ONLY` in `src/detectors/index.ts` (`dateTime`, `diagnosis`,
+  `medication`) is filtered out of `detectAll` unless `paranoid` is set, whichever detector found it
+  (including keyed fields). Add a kind there rather than gating detectors one by one.
 - **Fakers** (`src/fakers/`): `ReplacementBook` caches replacements so every occurrence of a value
   gets the same substitute, and maps name words individually so "Jane Q. Doe", "Ms. Doe" and
   "Jane Doe" stay one fake person. Kinds without a dedicated faker use `fakeByShape` (letters →

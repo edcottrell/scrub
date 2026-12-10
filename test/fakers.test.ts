@@ -4,6 +4,7 @@ import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fak
 import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
 import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from '../src/fakers/checksums.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
+import { fakeDiagnosis, fakeMedication } from '../src/fakers/health.js';
 import { fakeHostname, fakeIpv6, fakeMacAddress } from '../src/fakers/network.js';
 import { ibanRemainder, isValidRoutingNumber, isValidVin, MBI_PATTERN } from '../src/detectors/checksums.js';
 import { fakeApiKey, fakePrivateKey } from '../src/fakers/secrets.js';
@@ -225,6 +226,21 @@ describe('network fakes', () => {
     const own = fakeHostname('jira.acme.com', faker());
     expect(own).toMatch(/^[a-z0-9-]+\.[a-z0-9-]+\.com$/);
     expect(own).not.toContain('acme');
+  });
+});
+
+describe('health fakes', () => {
+  it('keeps ICD-10 code shapes and never produces a U code', () => {
+    for (let seed = 0; seed < 20; seed++) {
+      expect(fakeDiagnosis('E11.9', createFaker(seed))).toMatch(/^[A-TV-Z]\d\d\.\d$/);
+      expect(fakeDiagnosis('E119', createFaker(seed))).toMatch(/^[A-TV-Z]\d{3}$/);
+    }
+  });
+
+  it('replaces drug names and doses but keeps units and directions', () => {
+    const fake = fakeMedication('Lisinopril 10 mg daily; Metformin 500 mg BID', faker());
+    expect(fake).toMatch(/^[A-Z][a-z]+ \d{2} mg daily; [A-Z][a-z]+ \d{3} mg BID$/);
+    expect(fake).not.toMatch(/Lisinopril|Metformin/);
   });
 });
 

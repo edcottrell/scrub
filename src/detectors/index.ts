@@ -1,9 +1,10 @@
-import type { Detector, Group, Match } from '../types.js';
+import type { Detector, Group, Kind, Match } from '../types.js';
 import { postalCode, streetAddress } from './address.js';
 import { iban, labeledVin, mbi, routingNumber, vin } from './checksums.js';
 import { email, intlPhone, usPhone } from './contact.js';
 import { findDateTimes, maskDateTimes } from './datetime.js';
 import { creditCard, dateOfBirth, labeledSsn, personalDate, ssn } from './identity.js';
+import { icd10Code, labeledDiagnosis, labeledMedication } from './health.js';
 import { keyedValue } from './keyed.js';
 import { internalHostname, ipv6, macAddress } from './network.js';
 import { unixPathUsername, windowsPathUsername } from './paths.js';
@@ -20,7 +21,10 @@ export interface DetectOptions {
   readonly extraStopwords?: readonly string[];
   /** The user's own domains whose hosts are internal (`acme.com` makes `jira.acme.com` a hostname to replace). */
   readonly internalDomains?: readonly string[];
-  /** Also replace date and time text ("Wed Dec 09", "GMT-0500") instead of only leaving it out of the questions. */
+  /**
+   * Also replace what rarely identifies anyone on its own: date and time text ("Wed Dec 09",
+   * "GMT-0500") and health details (diagnoses, ICD-10 codes, medications).
+   */
   readonly paranoid?: boolean;
 }
 
@@ -28,17 +32,22 @@ export function buildDetectors(extraStopwords: readonly string[] = [], internalD
   const stopwords = new Set([...DEFAULT_STOPWORDS, ...extraStopwords]);
   return [
     privateKey, jwt, apiKey, bearerToken, cookie, urlCredentials, secret, headerOnNextLine, usernameParam, usernameJson, unixPathUsername, windowsPathUsername, email, labeledSsn, ssn, streetAddress, postalCode, mbi, vin, labeledVin, iban, routingNumber, keyedValue, creditCard, usPhone, intlPhone, ipAddress, ipv6, macAddress, internalHostname(internalDomains),
-    dateOfBirth, personalDate, insuranceId, claimNumber, idNumber, labeledName, honorificName,
+    dateOfBirth, personalDate, icd10Code, labeledDiagnosis, labeledMedication, insuranceId, claimNumber, idNumber, labeledName, honorificName,
     lastFirstNames(stopwords), titleCaseRuns(stopwords), capsNameRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
   ];
 }
+
+/** Kinds reported only in paranoid mode. */
+export const PARANOID_ONLY: ReadonlySet<Kind> = new Set(['dateTime', 'diagnosis', 'medication']);
 
 export function detectAll(text: string, options: DetectOptions = {}): Match[] {
   const ignore = new Set((options.ignore ?? []).map((v) => v.toLowerCase()));
   // Suspect detectors never see date/time text, so "Wed Dec" or "Eastern Standard" is never asked
   // about. Certain detectors see everything, so a labeled date of birth is still found.
   const masked = maskDateTimes(text);
-  const found = buildDetectors(options.extraStopwords, options.internalDomains).flatMap((d) => d.find(d.confidence === 'suspect' ? masked : text));
+  const found = buildDetectors(options.extraStopwords, options.internalDomains)
+    .flatMap((d) => d.find(d.confidence === 'suspect' ? masked : text))
+    .filter((m) => options.paranoid || !PARANOID_ONLY.has(m.kind));
   if (options.paranoid) found.push(...findDateTimes(text));
   return resolveOverlaps(found.filter((m) => !ignore.has(m.value.toLowerCase())));
 }

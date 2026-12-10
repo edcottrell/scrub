@@ -36,7 +36,7 @@ npm link           # puts `scrub` on your PATH
 scrub                      # clipboard → scrub → clipboard, asking about uncertain values
 scrub -r                   # redact confident matches instead of faking them
 scrub -s fake              # don't ask; fake uncertain values too
-scrub -p                   # paranoid: also replace dates and times
+scrub -p                   # paranoid: also replace dates, times and health details
 scrub -n                   # dry run: print the result instead of copying it
 pbpaste | scrub --stdin --stdout -s redact > clean.txt
 scrub --seed 42            # same input + seed → same fakes
@@ -99,6 +99,13 @@ each piece is faked as its own type, so `Wed Dec 09 2026 20:59:20 GMT-0500 (East
 Time)` might become `Mon Mar 02 2013 00:27:38 GMT+0900 (Central European Standard Time)`. The
 fake weekday doesn't match the fake date's real weekday. `-r` redacts them instead, and
 `"actions": { "dateTime": "keep" }` in the config turns them off again.
+
+**Health details, paranoid mode only.** With `-p`, diagnoses and medications are replaced too:
+ICD-10 codes (`E11.9` anywhere, `E119` after `ICD-10:` or `Dx:`), text after `Diagnosis:`, `Dx:` or
+`Chief Complaint:`, medication lists after `Medications:`, `Rx:` or `Prescription:`, and `diagnosis` /
+`medication` fields. Codes keep their shape; diagnoses become a different common condition; drug names
+become common medications with new doses, keeping units and directions. Unlabeled drug names in free
+text are not detected.
 
 **Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), ALL CAPS runs of 2–4 words (`JANE DOE`, skipping common heading words like `PLEASE NOTE`), names in Last, First order (`Doe, Jane`), single names
 after greetings and sign-offs (`Hi Marcus,`), bare numbers of 6+ digits, and opaque

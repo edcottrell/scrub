@@ -354,6 +354,30 @@ describe('network identifiers', () => {
   });
 });
 
+describe('health details (paranoid only)', () => {
+  const paranoid = (text: string): Array<[string, string]> => detectAll(text, { paranoid: true }).map((m) => [m.kind, m.value]);
+
+  it.each([
+    ['codes M54.50, F32.A', [['diagnosis', 'M54.50'], ['diagnosis', 'F32.A']]],
+    ['ICD-10: E119', [['diagnosis', 'E119']]],
+    ['Diagnosis: Type 2 diabetes mellitus', [['diagnosis', 'Type 2 diabetes mellitus']]],
+    ['Medications: Lisinopril 10 mg daily; Metformin 500 mg BID', [['medication', 'Lisinopril 10 mg daily; Metformin 500 mg BID']]],
+    ['Rx: Atorvastatin 20mg', [['medication', 'Atorvastatin 20mg']]],
+    ['{"diagnosis": "Major depressive disorder", "medication": "Sertraline 50 mg"}', [['diagnosis', 'Major depressive disorder'], ['medication', 'Sertraline 50 mg']]],
+  ])('finds %j in paranoid mode only', (text, expected) => {
+    expect(paranoid(text)).toEqual(expected);
+    expect(found(text)).toEqual([]);
+  });
+
+  it.each(['vitamin B12 and version 1.2.3', 'Python 3.11.2', 'Condition: stable'])('ignores %j even in paranoid mode', (text) => {
+    expect(paranoid(text)).toEqual([]);
+  });
+
+  it('leaves RxBIN to the insurance ID detector', () => {
+    expect(found('RxBIN: 610014')).toEqual([['insuranceId', '610014']]);
+  });
+});
+
 describe('addresses', () => {
   it.each([
     '123 Main St',
