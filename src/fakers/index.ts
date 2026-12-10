@@ -3,6 +3,7 @@ import type { Action, Kind } from '../types.js';
 import { fakeAddress, fakeCity, fakePostalCode } from './address.js';
 import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from './checksums.js';
 import { fakeDateTime } from './datetime.js';
+import { fakeHostname, fakeIpv6, fakeMacAddress } from './network.js';
 import { fakeApiKey, fakePrivateKey } from './secrets.js';
 import { charSourceFrom, fakeByShape } from './shape.js';
 import { fakeCreditCard, fakeDate, fakeRecentDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn } from './values.js';
@@ -23,6 +24,9 @@ const FAKERS: Record<Kind, FakeFn> = {
   ssn: fakeSsn,
   creditCard: fakeCreditCard,
   ipAddress: fakeIpAddress,
+  ipv6: fakeIpv6,
+  macAddress: fakeMacAddress,
+  hostname: fakeHostname,
   jwt: fakeJwt,
   dateOfBirth: fakeDate,
   personalDate: fakeRecentDate,

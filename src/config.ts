@@ -9,9 +9,11 @@ export interface Config {
   readonly ignore: string[];
   /** Extra Title Case words that are never part of a name. */
   readonly stopwords: string[];
+  /** Your own domains; their hosts (`jira.acme.com`) are replaced like `.internal` hosts. */
+  readonly internalDomains: string[];
 }
 
-export const DEFAULT_CONFIG: Config = { defaultAction: 'fake', actions: {}, ignore: [], stopwords: [] };
+export const DEFAULT_CONFIG: Config = { defaultAction: 'fake', actions: {}, ignore: [], stopwords: [], internalDomains: [] };
 
 /** Validates untrusted JSON, falling back to defaults for anything malformed. */
 export function parseConfig(raw: unknown): Config {
@@ -21,6 +23,7 @@ export function parseConfig(raw: unknown): Config {
     actions: parseActions(raw.actions),
     ignore: stringArray(raw.ignore),
     stopwords: stringArray(raw.stopwords),
+    internalDomains: stringArray(raw.internalDomains),
   };
 }
 
