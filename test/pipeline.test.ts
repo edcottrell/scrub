@@ -91,6 +91,15 @@ describe('run', () => {
     expect(written[0]).not.toMatch(/Jane|JANE|Doe|DOE/);
   });
 
+  it('replaces a path user name everywhere it appears, consistently', async () => {
+    const { deps, written } = fakeDeps('jdoe@MacBook ~ % ls /Users/jdoe/code');
+    await run(options, 'keep', deps);
+    const [, prompt, path] = /^(\w+)@MacBook ~ % ls \/Users\/(\w+)\/code$/.exec(written[0] ?? '') ?? [];
+    expect(prompt).toBeDefined();
+    expect(prompt).not.toBe('jdoe');
+    expect(path).toBe(prompt);
+  });
+
   it('replaces every sensitive field in a JSON record by default', async () => {
     const json = JSON.stringify({ MemberId: 'XJH884512093', CardId: '88401723', GroupId: 'GRP-55821', FirstName: 'Jane', LastName: 'Doe', DateOfBirth: '1978-04-17' }, null, 2);
     const { deps, written } = fakeDeps(json);

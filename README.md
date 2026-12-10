@@ -63,6 +63,7 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | privateKey | whole PEM blocks, `-----BEGIN … PRIVATE KEY-----` to `-----END …-----` | BEGIN/END and header lines kept, key data random with the same line lengths |
 | secret (more) | passwords in URLs and connection strings (`postgres://user:pass@host`), `AccountKey=…`, and secret headers copied as the name on one line and the value on the next (or after a tab) | same shape; the URL's user name is replaced as a username |
 | username | `?user=jdoe`, `"username": "jdoe"` | same shape |
+| username (paths) | the account name in `/Users/<name>/…`, `/home/<name>/…`, `C:\Users\<name>\…` (spaces allowed, JSON-escaped `\\` too); skips `Shared`, `Public` and placeholders like `$USER` | same shape; the same name elsewhere (a shell prompt) gets the same fake |
 | insuranceId | `Member ID:`, `Policy No.`, `Group #`, `MRN`, `Medicare` … | same shape |
 | claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |
 | idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
