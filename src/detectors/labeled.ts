@@ -17,6 +17,7 @@ export function labeledId(kind: Kind, labels: readonly string[], priority = 50):
 export const insuranceId = labeledId('insuranceId', [
   String.raw`member(?:\s+id)?`,
   'subscriber',
+  String.raw`card(?=\s*(?:#|id\b|no\b|num))`,
   String.raw`policy(?:\s*holder)?`,
   'group',
   'insurance',

@@ -35,6 +35,9 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
     'phone', 'phonenumber', 'phoneno', 'telephone', 'tel', 'mobile', 'mobilephone', 'mobilenumber', 'cell',
     'cellphone', 'fax', 'faxnumber', 'homephone', 'workphone', 'contactnumber',
   ]],
+  ['creditCard', ['cardnumber', 'ccnumber', 'creditcardnumber', 'creditcard', 'cardno', 'pan', 'debitcardnumber']],
+  ['cardExpiry', ['expiry', 'expirydate', 'expirationdate', 'expdate', 'ccexp', 'cardexpiry', 'cardexpiration', 'expmonthyear']],
+  ['cardSecurityCode', ['cvv', 'cvv2', 'cvc', 'cvc2', 'csc', 'securitycode', 'cardverificationvalue']],
   ['ssn', ['ssn', 'socialsecuritynumber', 'socialsecurityno']],
   ['insuranceId', [
     'memberid', 'membernumber', 'memberno', 'subscriberid', 'subscribernumber', 'groupid', 'groupnumber',

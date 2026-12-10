@@ -3,6 +3,7 @@ import { passesLuhn } from '../src/detectors/identity.js';
 import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fakers/index.js';
 import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
 import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from '../src/fakers/checksums.js';
+import { fakeCardExpiry, fakeDigits } from '../src/fakers/cards.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
 import { fakeDiagnosis, fakeMedication } from '../src/fakers/health.js';
 import { fakeHostname, fakeIpv6, fakeMacAddress } from '../src/fakers/network.js';
@@ -250,6 +251,23 @@ describe('health fakes', () => {
     const fake = fakeMedication('Lisinopril 10 mg daily; Metformin 500 mg BID', faker());
     expect(fake).toMatch(/^[A-Z][a-z]+ \d{2} mg daily; [A-Z][a-z]+ \d{3} mg BID$/);
     expect(fake).not.toMatch(/Lisinopril|Metformin/);
+  });
+});
+
+describe('card detail fakes', () => {
+  it('makes a future expiration in the same layout', () => {
+    const thisYear = new Date().getFullYear();
+    for (let seed = 0; seed < 20; seed++) {
+      const [month = '', year = ''] = fakeCardExpiry('04/28', createFaker(seed)).split('/');
+      expect(month).toMatch(/^(0[1-9]|1[0-2])$/);
+      expect(2000 + Number(year)).toBeGreaterThan(thisYear);
+    }
+    expect(fakeCardExpiry('4/2028', faker())).toMatch(/^\d{1,2}\/20\d{2}$/);
+  });
+
+  it('keeps the digit count of last-four digits and security codes', () => {
+    expect(fakeDigits('1234', faker())).toMatch(/^\d{4}$/);
+    expect(fakeDigits('737', faker())).toMatch(/^\d{3}$/);
   });
 });
 

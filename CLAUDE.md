@@ -94,8 +94,9 @@ decide actions → replace → clean up leftovers → report → write output.
 ## Known gaps
 
 Detection is pattern-based. It misses non-US street addresses and US ones without a suffix
-(`street` in `address.ts` requires one, to avoid matching "3 Easy Steps"), single-word or lowercase
-names, and ID numbers with no label in front of them.
+(`address.ts` requires one, to avoid matching "3 Easy Steps"), single-word and lowercase names,
+unlabeled drug names, and free-form ID numbers with no label or check digit. Unlabeled ALL CAPS
+and Last, First names are only asked about, since capitals and commas are noisy.
 
 The real clipboard read/write (`clipboardy`, which uses `pbcopy`/`pbpaste` on macOS) is not
 covered by the automated tests; check clipboard changes by hand with `npm run dev`.
