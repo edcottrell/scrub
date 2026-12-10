@@ -54,6 +54,10 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | phone | `610-555-2187`, `(610) 555-2187`, `+1 (610) 555-2187`, `+16105552187`, with `x123` / `ext. 45` extensions; `+44 20 7946 0958`, `00 44 …`; national numbers with a trunk 0 (`020 7946 0958`, `07700 900123`); any layout after `Phone:`, `Tel:`, `Mobile:`, `Cell:`, `Fax:`; `phone`/`mobile` fields | same format; US numbers use fictional 555-01xx; country code, trunk 0 and extension label kept |
 | ssn | `123-45-6789`, `SSN: 123456789` | valid-structure SSN, same separators |
 | creditCard | Luhn-valid 13–19 digits | same length/spacing and first digit, valid Luhn |
+| creditCard (labeled) | any 12–19 digits after `Card Number`, `Credit Card`, `CC#`, `PAN` or a card brand, even if the checksum fails; `cardNumber` fields | same as creditCard |
+| cardLastFour | `Visa ending in 1111`, `last 4: 1111`, `last four digits of SSN are 6789`, `**** **** **** 1111`, `•••• 4242` | four new digits |
+| cardExpiry | `Exp: 04/28`, `Expiration Date: 4/2028`, `Valid Thru 04/28`; `expiry` fields | a future month/year in the same layout |
+| cardSecurityCode | `CVV: 123`, `CVC 1234`, `Security Code: 123`; `cvv` fields | same number of digits |
 | ipAddress | public IPv4 (not 127.x) | RFC 5737 documentation range (192.0.2.x etc.) |
 | ipv6 | IPv6 addresses, including zones and IPv4-mapped forms (not loopback or documentation addresses) | an address in the `2001:db8::/32` documentation range |
 | macAddress | `00:1A:2B:3C:4D:5E`, `00-1a-…`, `001a.2b3c.4d5e` | a locally administered MAC, same format |

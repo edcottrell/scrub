@@ -2,6 +2,7 @@ import { Faker, base, en } from '@faker-js/faker';
 import type { Action, Kind } from '../types.js';
 import { fakeAddress, fakeCity, fakePostalCode } from './address.js';
 import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from './checksums.js';
+import { fakeCardExpiry, fakeDigits } from './cards.js';
 import { fakeDateTime } from './datetime.js';
 import { fakeDiagnosis, fakeMedication } from './health.js';
 import { fakeHostname, fakeIpv6, fakeMacAddress } from './network.js';
@@ -24,6 +25,9 @@ const FAKERS: Record<Kind, FakeFn> = {
   phone: fakePhone,
   ssn: fakeSsn,
   creditCard: fakeCreditCard,
+  cardLastFour: fakeDigits,
+  cardExpiry: fakeCardExpiry,
+  cardSecurityCode: fakeDigits,
   ipAddress: fakeIpAddress,
   ipv6: fakeIpv6,
   macAddress: fakeMacAddress,

@@ -405,6 +405,47 @@ describe('health details (paranoid only)', () => {
   });
 });
 
+describe('payment card details', () => {
+  it.each([
+    ['Card Number: 4111 1111 1111 1112', 'creditCard', '4111 1111 1111 1112'],
+    ['CC# 4111-1111-1111-1112', 'creditCard', '4111-1111-1111-1112'],
+    ['Visa ending in 1111', 'cardLastFour', '1111'],
+    ['account ends with 4242', 'cardLastFour', '4242'],
+    ['last 4: 1111', 'cardLastFour', '1111'],
+    ['last four digits of SSN are 6789', 'cardLastFour', '6789'],
+    ['**** **** **** 1111', 'cardLastFour', '1111'],
+    ['XXXX-XXXX-XXXX-1111', 'cardLastFour', '1111'],
+    ['•••• 4242', 'cardLastFour', '4242'],
+    ['Expiration Date: 4/2028', 'cardExpiry', '4/2028'],
+    ['Valid Thru 04/28', 'cardExpiry', '04/28'],
+    ['Security Code: 1234', 'cardSecurityCode', '1234'],
+  ])('finds %j', (text, kind, value) => {
+    expect(found(text)).toEqual([[kind, value]]);
+  });
+
+  it('finds a card number, expiration and CVV on one line, and in JSON', () => {
+    expect(found('4111 1111 1111 1111 exp 04/28 CVV 737')).toEqual([
+      ['creditCard', '4111 1111 1111 1111'],
+      ['cardExpiry', '04/28'],
+      ['cardSecurityCode', '737'],
+    ]);
+    expect(found('{"cardNumber": "4111111111111112", "expiry": "04/28", "cvv": "737"}')).toEqual([
+      ['creditCard', '4111111111111112'],
+      ['cardExpiry', '04/28'],
+      ['cardSecurityCode', '737'],
+    ]);
+  });
+
+  it('reads Card # and Card ID as insurance card IDs', () => {
+    expect(found('Card #: XJH884512093')).toEqual([['insuranceId', 'XJH884512093']]);
+    expect(found('CardId 88401723')).toEqual([['insuranceId', '88401723']]);
+  });
+
+  it.each(['expires in 30 days', 'Exp. 2026-04-01', 'chapter 1, last 4 pages', 'the year ending in 2026'])('ignores %j', (text) => {
+    expect(found(text)).toEqual([]);
+  });
+});
+
 describe('addresses', () => {
   it.each([
     '123 Main St',
