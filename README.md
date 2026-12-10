@@ -59,6 +59,9 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | bearerToken | `Authorization: Bearer …` | same shape |
 | cookie | values in `Cookie:` / `Set-Cookie:` headers, including `curl -H`, tab-separated header tables, and the header name alone on a line with the value below it (as browser developer tools copy it) | same shape; hex stays hex |
 | secret | `api_key=…`, `"password": "…"`, `?access_token=…`, `FedAuth`/`HcFedAuth`/`HcFedAuth2=…` | same shape |
+| apiKey | provider keys and tokens by prefix: Anthropic `sk-ant-…`, OpenAI `sk-…`, Stripe `sk_live_…`, GitHub `ghp_…`/`github_pat_…`, GitLab `glpat-…`, Slack `xoxb-…`, Google `AIza…`, AWS `AKIA…`, npm, PyPI, SendGrid, Twilio, Shopify, DigitalOcean, Hugging Face | prefix kept, rest same shape |
+| privateKey | whole PEM blocks, `-----BEGIN … PRIVATE KEY-----` to `-----END …-----` | BEGIN/END and header lines kept, key data random with the same line lengths |
+| secret (more) | passwords in URLs and connection strings (`postgres://user:pass@host`), `AccountKey=…`, and secret headers copied as the name on one line and the value on the next (or after a tab) | same shape; the URL's user name is replaced as a username |
 | username | `?user=jdoe`, `"username": "jdoe"` | same shape |
 | insuranceId | `Member ID:`, `Policy No.`, `Group #`, `MRN`, `Medicare` … | same shape |
 | claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |

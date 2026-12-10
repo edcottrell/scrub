@@ -8,6 +8,8 @@ export const KINDS = [
   'bearerToken',
   'cookie',
   'secret',
+  'apiKey',
+  'privateKey',
   'username',
   'insuranceId',
   'claimNumber',

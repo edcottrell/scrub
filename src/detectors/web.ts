@@ -59,9 +59,9 @@ function cookiePairsIn(rest: string, offset: number): Match[] {
 // Long, distinctive keywords may appear anywhere in a key (e.g. PHPSESSIONID, x-api-key);
 // short, ambiguous ones (sid, auth, pwd) must start the key or follow `_` / `-`.
 // `fedauth` covers federated sign-in cookies: FedAuth, HcFedAuth, HcFedAuth2, ...
-const LOOSE_KEYS = String.raw`session|token|secret|passw(?:or)?d|api[_-]?key|apikey|csrf|xsrf|jwt|private[_-]?key|access[_-]?key|fedauth`;
+const LOOSE_KEYS = String.raw`session|token|secret|passw(?:or)?d|api[_-]?key|apikey|csrf|xsrf|jwt|private[_-]?key|access[_-]?key|account[_-]?key|fedauth`;
 const STRICT_KEYS = String.raw`sid|sess|auth|pwd|pin|otp`;
-const SECRET_KEY = String.raw`(?:[\w-]*?(?:${LOOSE_KEYS})[\w-]*|(?:[\w]*[_-])?(?:${STRICT_KEYS})(?:[_-][\w-]*)?)`;
+export const SECRET_KEY = String.raw`(?:[\w-]*?(?:${LOOSE_KEYS})[\w-]*|(?:[\w]*[_-])?(?:${STRICT_KEYS})(?:[_-][\w-]*)?)`;
 
 /** key=value or key: value pairs whose key looks like a credential (query strings, JSON, env files, logs). */
 export const secret: Detector = fromPattern({

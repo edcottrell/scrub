@@ -3,6 +3,7 @@ import { passesLuhn } from '../src/detectors/identity.js';
 import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fakers/index.js';
 import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
+import { fakeApiKey, fakePrivateKey } from '../src/fakers/secrets.js';
 import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
 import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
 
@@ -137,6 +138,29 @@ describe('ReplacementBook', () => {
     const a = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
     const b = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
     expect(a).toBe(b);
+  });
+});
+
+describe('secret fakes', () => {
+  it('keeps the provider prefix and the shape of the rest', () => {
+    const key = 'sk-' + 'ant-api03-' + 'aB3_'.repeat(10);
+    const fake = fakeApiKey(key, faker());
+    expect(fake.startsWith('sk-ant-api03-')).toBe(true);
+    expect(fake).toHaveLength(key.length);
+    expect(fake).not.toBe(key);
+  });
+
+  it('keeps PEM BEGIN/END and header lines and the line lengths', () => {
+    const begin = '-----BEGIN' + ' RSA PRIVATE KEY-----';
+    const end = '-----END' + ' RSA PRIVATE KEY-----';
+    const block = [begin, 'Proc-Type: 4,ENCRYPTED', 'MIIEowIBAAKCAQEA7x9', 'Zz09+/Q==', end].join('\n');
+    const lines = fakePrivateKey(block, faker()).split('\n');
+    expect(lines[0]).toBe(begin);
+    expect(lines[1]).toBe('Proc-Type: 4,ENCRYPTED');
+    expect(lines[2]).toHaveLength(19);
+    expect(lines[2]).not.toBe('MIIEowIBAAKCAQEA7x9');
+    expect(lines[3]).toMatch(/^[A-Za-z0-9]{4}\+\/[A-Za-z0-9]==$/);
+    expect(lines[4]).toBe(end);
   });
 });
 
