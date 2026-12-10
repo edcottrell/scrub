@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import { detectAll, groupMatches, promoteKnownNames, resolveOverlaps } from '../src/detectors/index.js';
+import { ibanRemainder, isValidRoutingNumber, isValidVin } from '../src/detectors/checksums.js';
 import { passesLuhn } from '../src/detectors/identity.js';
 import { dateTimeSpans, maskDateTimes } from '../src/detectors/datetime.js';
 import { kindForKey } from '../src/detectors/keyed.js';
@@ -292,6 +293,36 @@ describe('user names in file paths', () => {
       expect(found(text)).toEqual([]);
     },
   );
+});
+
+describe('IDs with fixed formats and check digits', () => {
+  it.each([
+    ['MBI: 1EG4-TE5-MK73', 'mbi', '1EG4-TE5-MK73'],
+    ['medicare 1EG4TE5MK73', 'mbi', '1EG4TE5MK73'],
+    ['car 1M8GDM9AXKP042788 sold', 'vehicleId', '1M8GDM9AXKP042788'],
+    ['VIN: WVWZZZ1JZXW000001', 'vehicleId', 'WVWZZZ1JZXW000001'],
+    ['IBAN GB82 WEST 1234 5698 7654 32', 'iban', 'GB82 WEST 1234 5698 7654 32'],
+    ['DE89370400440532013000', 'iban', 'DE89370400440532013000'],
+    ['Routing #: 011000015', 'routingNumber', '011000015'],
+    ['Serial Number: C02XK1ZQJG5H', 'idNumber', 'C02XK1ZQJG5H'],
+    ['S/N: 4CE0460D0G', 'idNumber', '4CE0460D0G'],
+    ['License Plate: ABC-1234', 'vehicleId', 'ABC-1234'],
+  ])('finds %j', (text, kind, value) => {
+    expect(found(text)).toEqual([[kind, value]]);
+  });
+
+  it('needs a valid check digit for an unlabeled VIN, IBAN or routing number', () => {
+    expect(certain('1M8GDM9AXKP042789')).toEqual([]);
+    expect(certain('GB82 WEST 1234 5698 7654 33')).toEqual([]);
+    expect(found('Routing #: 011000016')).not.toContainEqual(['routingNumber', '011000016']);
+  });
+
+  it('checks VINs, IBANs and routing numbers correctly', () => {
+    expect(isValidVin('1M8GDM9AXKP042788')).toBe(true);
+    expect(ibanRemainder('GB82WEST12345698765432')).toBe(1);
+    expect(isValidRoutingNumber('011000015')).toBe(true);
+    expect(isValidRoutingNumber('011000016')).toBe(false);
+  });
 });
 
 describe('addresses', () => {

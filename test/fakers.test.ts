@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest';
 import { passesLuhn } from '../src/detectors/identity.js';
 import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fakers/index.js';
 import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
+import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from '../src/fakers/checksums.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
+import { ibanRemainder, isValidRoutingNumber, isValidVin, MBI_PATTERN } from '../src/detectors/checksums.js';
 import { fakeApiKey, fakePrivateKey } from '../src/fakers/secrets.js';
 import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
 import { fakeCreditCard, fakeDate, fakeRecentDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
@@ -184,6 +186,21 @@ describe('secret fakes', () => {
     expect(lines[2]).not.toBe('MIIEowIBAAKCAQEA7x9');
     expect(lines[3]).toMatch(/^[A-Za-z0-9]{4}\+\/[A-Za-z0-9]==$/);
     expect(lines[4]).toBe(end);
+  });
+});
+
+describe('checksum ID fakes', () => {
+  it.each(Array.from({ length: 10 }, (_, seed) => seed))('stay valid (seed %i)', (seed) => {
+    const f = createFaker(seed);
+    expect(fakeMbi('1EG4-TE5-MK73', f)).toMatch(new RegExp(`^${MBI_PATTERN}$`));
+    expect(fakeMbi('1EG4-TE5-MK73', f)).toMatch(/^\w{4}-\w{3}-\w{4}$/);
+    const vin = fakeVin('1M8GDM9AXKP042788', f);
+    expect(isValidVin(vin)).toBe(true);
+    expect(vin.slice(0, 3)).toBe('1M8');
+    const iban = fakeIban('GB82 WEST 1234 5698 7654 32', f);
+    expect(ibanRemainder(iban)).toBe(1);
+    expect(iban).toMatch(/^GB\d{2}( [A-Z0-9]{4}){4} [A-Z0-9]{2}$/);
+    expect(isValidRoutingNumber(fakeRoutingNumber('011000015', f))).toBe(true);
   });
 });
 

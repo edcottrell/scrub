@@ -1,5 +1,6 @@
 import type { Detector, Group, Match } from '../types.js';
 import { postalCode, streetAddress } from './address.js';
+import { iban, labeledVin, mbi, routingNumber, vin } from './checksums.js';
 import { email, intlPhone, usPhone } from './contact.js';
 import { findDateTimes, maskDateTimes } from './datetime.js';
 import { creditCard, dateOfBirth, labeledSsn, personalDate, ssn } from './identity.js';
@@ -23,7 +24,7 @@ export interface DetectOptions {
 export function buildDetectors(extraStopwords: readonly string[] = []): Detector[] {
   const stopwords = new Set([...DEFAULT_STOPWORDS, ...extraStopwords]);
   return [
-    privateKey, jwt, apiKey, bearerToken, cookie, urlCredentials, secret, headerOnNextLine, usernameParam, usernameJson, unixPathUsername, windowsPathUsername, email, labeledSsn, ssn, streetAddress, postalCode, keyedValue, creditCard, usPhone, intlPhone, ipAddress,
+    privateKey, jwt, apiKey, bearerToken, cookie, urlCredentials, secret, headerOnNextLine, usernameParam, usernameJson, unixPathUsername, windowsPathUsername, email, labeledSsn, ssn, streetAddress, postalCode, mbi, vin, labeledVin, iban, routingNumber, keyedValue, creditCard, usPhone, intlPhone, ipAddress,
     dateOfBirth, personalDate, insuranceId, claimNumber, idNumber, labeledName, honorificName,
     lastFirstNames(stopwords), titleCaseRuns(stopwords), capsNameRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
   ];

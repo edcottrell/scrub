@@ -1,6 +1,7 @@
 import { Faker, base, en } from '@faker-js/faker';
 import type { Action, Kind } from '../types.js';
 import { fakeAddress, fakeCity, fakePostalCode } from './address.js';
+import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from './checksums.js';
 import { fakeDateTime } from './datetime.js';
 import { fakeApiKey, fakePrivateKey } from './secrets.js';
 import { charSourceFrom, fakeByShape } from './shape.js';
@@ -39,6 +40,10 @@ const FAKERS: Record<Kind, FakeFn> = {
   insuranceId: shape,
   claimNumber: shape,
   idNumber: shape,
+  mbi: fakeMbi,
+  vehicleId: (original, faker) => (/^[A-HJ-NPR-Z0-9]{17}$/i.test(original) ? fakeVin(original, faker) : shape(original, faker, new Map())),
+  iban: fakeIban,
+  routingNumber: fakeRoutingNumber,
   number: shape,
   token: shape,
 };
