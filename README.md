@@ -55,6 +55,9 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | ssn | `123-45-6789`, `SSN: 123456789` | valid-structure SSN, same separators |
 | creditCard | Luhn-valid 13–19 digits | same length/spacing and first digit, valid Luhn |
 | ipAddress | public IPv4 (not 127.x) | RFC 5737 documentation range (192.0.2.x etc.) |
+| ipv6 | IPv6 addresses, including zones and IPv4-mapped forms (not loopback or documentation addresses) | an address in the `2001:db8::/32` documentation range |
+| macAddress | `00:1A:2B:3C:4D:5E`, `00-1a-…`, `001a.2b3c.4d5e` | a locally administered MAC, same format |
+| hostname | hosts ending in `.internal`, `.corp`, `.local`, `.lan`, `.intranet`, `.home.arpa` …, and hosts on your own `internalDomains` | labels faked; internal suffix kept, or only the top-level part (`.com`) for your own domains |
 | jwt | `eyJ….eyJ….sig` | decodable JWT with fake `sub` |
 | bearerToken | `Authorization: Bearer …` | same shape |
 | cookie | values in `Cookie:` / `Set-Cookie:` headers, including `curl -H`, tab-separated header tables, and the header name alone on a line with the value below it (as browser developer tools copy it) | same shape; hex stays hex |
@@ -122,7 +125,8 @@ and punctuation stays put, so `PLN-55821-A` might become `EKL-77547-X`.
   "defaultAction": "fake",
   "actions": { "email": "redact", "ipAddress": "keep" },
   "ignore": ["Blue Cross Blue Shield", "Springfield Medical Center"],
-  "stopwords": ["Acme", "Portal"]
+  "stopwords": ["Acme", "Portal"],
+  "internalDomains": ["acme.com"]
 }
 ```
 
@@ -130,6 +134,7 @@ and punctuation stays put, so `PLN-55821-A` might become `EKL-77547-X`.
 - `actions` — per-kind `fake` / `redact` / `keep`.
 - `ignore` — values never flagged. Answering `i` at a prompt adds to this list.
 - `stopwords` — extra Title Case words that are never part of a name.
+- `internalDomains` — your own domains; their hosts (`jira.acme.com`) are replaced like `.internal` hosts. The bare domain is left alone.
 
 ## Code layout
 

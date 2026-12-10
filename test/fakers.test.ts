@@ -4,6 +4,7 @@ import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fak
 import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
 import { fakeIban, fakeMbi, fakeRoutingNumber, fakeVin } from '../src/fakers/checksums.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
+import { fakeHostname, fakeIpv6, fakeMacAddress } from '../src/fakers/network.js';
 import { ibanRemainder, isValidRoutingNumber, isValidVin, MBI_PATTERN } from '../src/detectors/checksums.js';
 import { fakeApiKey, fakePrivateKey } from '../src/fakers/secrets.js';
 import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
@@ -201,6 +202,29 @@ describe('checksum ID fakes', () => {
     expect(ibanRemainder(iban)).toBe(1);
     expect(iban).toMatch(/^GB\d{2}( [A-Z0-9]{4}){4} [A-Z0-9]{2}$/);
     expect(isValidRoutingNumber(fakeRoutingNumber('011000015', f))).toBe(true);
+  });
+});
+
+describe('network fakes', () => {
+  it('uses the IPv6 documentation range and keeps the zone', () => {
+    expect(fakeIpv6('fe80::1ff:fe23:4567:890a%eth0', faker())).toMatch(/^2001:db8::[0-9a-f:]+%eth0$/);
+    expect(fakeIpv6('2600:1f18:abcd:1234:5678:9abc:def0:1234', faker()).split(':')).toHaveLength(8);
+  });
+
+  it('makes locally administered MACs in the same format', () => {
+    for (let seed = 0; seed < 10; seed++) {
+      const fake = fakeMacAddress('00:1A:2B:3C:4D:5E', createFaker(seed));
+      expect(fake).toMatch(/^[0-9A-F]([26AE]):([0-9A-F]{2}:){4}[0-9A-F]{2}$/);
+    }
+    expect(fakeMacAddress('001a.2b3c.4d5e', faker())).toMatch(/^[0-9a-f]{4}\.[0-9a-f]{4}\.[0-9a-f]{4}$/);
+  });
+
+  it('keeps internal suffixes and only the top-level part of other domains', () => {
+    expect(fakeHostname('build-07.corp', faker())).toMatch(/^[a-z]+-\d{2}\.corp$/);
+    expect(fakeHostname('nas.home.arpa', faker())).toMatch(/^[a-z0-9-]+\.home\.arpa$/);
+    const own = fakeHostname('jira.acme.com', faker());
+    expect(own).toMatch(/^[a-z0-9-]+\.[a-z0-9-]+\.com$/);
+    expect(own).not.toContain('acme');
   });
 });
 

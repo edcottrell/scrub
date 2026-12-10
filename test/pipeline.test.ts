@@ -187,8 +187,8 @@ describe('report', () => {
 
 describe('config', () => {
   it('parses valid config and drops junk', () => {
-    expect(parseConfig({ defaultAction: 'redact', actions: { email: 'keep', bogus: 'fake', ssn: 'nope' }, ignore: ['A', 3] })).toEqual({
-      defaultAction: 'redact', actions: { email: 'keep' }, ignore: ['A'], stopwords: [],
+    expect(parseConfig({ defaultAction: 'redact', actions: { email: 'keep', bogus: 'fake', ssn: 'nope' }, ignore: ['A', 3], internalDomains: ['acme.com', 7] })).toEqual({
+      defaultAction: 'redact', actions: { email: 'keep' }, ignore: ['A'], stopwords: [], internalDomains: ['acme.com'],
     });
     expect(parseConfig('nonsense')).toEqual(DEFAULT_CONFIG);
   });

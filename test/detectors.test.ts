@@ -220,7 +220,7 @@ describe('known secret formats', () => {
   });
 
   it.each([
-    ['postgres://admin:S3cretPw!@db.internal:5432/app', 'admin', 'S3cretPw!'],
+    ['postgres://admin:S3cretPw!@db.example.com:5432/app', 'admin', 'S3cretPw!'],
     ['mongodb+srv://jdoe:hunter22@cluster0.example.net/test', 'jdoe', 'hunter22'],
     ['https://bob:pa55word@example.com/', 'bob', 'pa55word'],
   ])('finds the user name and password in %s', (url, user, password) => {
@@ -322,6 +322,35 @@ describe('IDs with fixed formats and check digits', () => {
     expect(ibanRemainder('GB82WEST12345698765432')).toBe(1);
     expect(isValidRoutingNumber('011000015')).toBe(true);
     expect(isValidRoutingNumber('011000016')).toBe(false);
+  });
+});
+
+describe('network identifiers', () => {
+  it.each([
+    ['from fe80::1ff:fe23:4567:890a%eth0', 'ipv6', 'fe80::1ff:fe23:4567:890a%eth0'],
+    ['addr 2600:1f18:abcd:1234:5678:9abc:def0:1234.', 'ipv6', '2600:1f18:abcd:1234:5678:9abc:def0:1234'],
+    ['AT ::FFFF:192.168.1.10', 'ipv6', '::FFFF:192.168.1.10'],
+    ['MAC 00:1A:2B:3C:4D:5E', 'macAddress', '00:1A:2B:3C:4D:5E'],
+    ['hw 00-1a-2b-3c-4d-5e', 'macAddress', '00-1a-2b-3c-4d-5e'],
+    ['cisco 001a.2b3c.4d5e', 'macAddress', '001a.2b3c.4d5e'],
+    ['ssh build-07.corp', 'hostname', 'build-07.corp'],
+    ['ip-10-0-0-1.ec2.internal', 'hostname', 'ip-10-0-0-1.ec2.internal'],
+    ['nas.home.arpa', 'hostname', 'nas.home.arpa'],
+    ['postgres://u:p4ss@db.internal:5432/app', 'hostname', 'db.internal'],
+  ])('finds %j', (text, kind, value) => {
+    expect(found(text)).toContainEqual([kind, value]);
+  });
+
+  it.each(['::1 and ::', '2001:db8::1', 'at 12:30:45 PM', '00:00:00:00:00:00', 'mixed 00:1A-2B:3C:4D:5E', 'see example.com', 'Std::vector::push'])(
+    'ignores %j',
+    (text) => {
+      expect(found(text)).toEqual([]);
+    },
+  );
+
+  it('treats hosts on configured internal domains as hostnames, but not the bare domain', () => {
+    const matches = detectAll('https://jira.acme.com/browse/X and acme.com', { internalDomains: ['acme.com'] });
+    expect(matches.map((m) => [m.kind, m.value])).toEqual([['hostname', 'jira.acme.com']]);
   });
 });
 

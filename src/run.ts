@@ -30,7 +30,7 @@ export async function run(options: Options, suspectMode: SuspectMode, deps: Deps
     return { exitCode: 1 };
   }
   const config = await deps.loadConfig();
-  const matches = detectAll(input, { ignore: config.ignore, extraStopwords: config.stopwords, paranoid: options.paranoid });
+  const matches = detectAll(input, { ignore: config.ignore, extraStopwords: config.stopwords, internalDomains: config.internalDomains, paranoid: options.paranoid });
   const groups = promoteKnownNames(groupMatches(matches));
   const suspects = await handleSuspects(groups.filter((g) => g.confidence === 'suspect'), suspectMode, deps.ask);
   if (suspects.ignored.length) await deps.saveConfig(withIgnored(config, suspects.ignored));
