@@ -272,6 +272,28 @@ describe('claims-style names', () => {
   );
 });
 
+describe('user names in file paths', () => {
+  it.each([
+    ['at /Users/jdoe/Projects/app/src/index.ts:12:5', 'jdoe'],
+    ['cd /home/jdoe', 'jdoe'],
+    ['file:///Users/jdoe/notes.txt', 'jdoe'],
+    ['(/Users/jdoe)', 'jdoe'],
+    ['C:\\Users\\Jane Doe\\AppData\\Local', 'Jane Doe'],
+    ['"path": "C:\\\\Users\\\\jdoe\\\\Desktop"', 'jdoe'],
+    ['C:\\Documents and Settings\\jdoe\\Desktop', 'jdoe'],
+    ['C:\\Users\\jdoe is full', 'jdoe'],
+  ])('finds the user name in %j', (text, user) => {
+    expect(found(text)).toEqual([['username', user]]);
+  });
+
+  it.each(['/Users/Shared/data', 'C:\\Users\\Public\\Documents', '/home/$USER/bin', '/Users/<you>/code', '/usr/local/bin', 'see /home/'])(
+    'ignores shared folders and placeholders: %j',
+    (text) => {
+      expect(found(text)).toEqual([]);
+    },
+  );
+});
+
 describe('addresses', () => {
   it.each([
     '123 Main St',
