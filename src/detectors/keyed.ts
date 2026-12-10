@@ -18,6 +18,13 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
     'policyholdername', 'cardholdername', 'guarantorname', 'beneficiaryname', 'claimantname', 'employeename',
   ]],
   ['dateOfBirth', ['dob', 'dateofbirth', 'birthdate', 'birthday', 'birthdt']],
+  ['address', [
+    'address', 'street', 'streetaddress', 'address1', 'address2', 'addressline1', 'addressline2', 'homeaddress',
+    'mailingaddress', 'billingaddress', 'shippingaddress', 'residentialaddress', 'patientaddress', 'memberaddress',
+    'subscriberaddress',
+  ]],
+  ['city', ['city', 'town']],
+  ['postalCode', ['zip', 'zipcode', 'zip4', 'postalcode', 'postcode']],
   ['ssn', ['ssn', 'socialsecuritynumber', 'socialsecurityno']],
   ['insuranceId', [
     'memberid', 'membernumber', 'memberno', 'subscriberid', 'subscribernumber', 'groupid', 'groupnumber',
@@ -37,12 +44,17 @@ const KEY_KINDS: ReadonlyArray<readonly [Kind, readonly string[]]> = [
 ];
 
 const EXACT = new Map<string, Kind>(KEY_KINDS.flatMap(([kind, keys]) => keys.map((k) => [k, kind] as const)));
-const SUFFIXES = [...EXACT].filter(([key]) => key.length >= 5).sort(([a], [b]) => b.length - a.length);
+/** Too generic to match as the end of a longer key: `ipAddress`, `emailAddress` and `mainStreet` are not addresses. */
+const EXACT_ONLY = new Set(['address', 'street']);
+const SUFFIXES = [...EXACT]
+  .filter(([key]) => key.length >= 5 && !EXACT_ONLY.has(key))
+  .sort(([a], [b]) => b.length - a.length);
 
 export function kindForKey(key: string): Kind | undefined {
   const normalized = key.toLowerCase().replace(/[_\-. ]/g, '');
   const lastWord = keyWords(key).at(-1) ?? '';
-  return EXACT.get(normalized) ?? SUFFIXES.find(([suffix]) => normalized.endsWith(suffix))?.[1] ?? EXACT.get(lastWord);
+  const byLastWord = EXACT_ONLY.has(lastWord) ? undefined : EXACT.get(lastWord);
+  return EXACT.get(normalized) ?? SUFFIXES.find(([suffix]) => normalized.endsWith(suffix))?.[1] ?? byLastWord;
 }
 
 /** "patientDOB" → ["patient", "dob"], "subscriber_ssn" → ["subscriber", "ssn"]. */

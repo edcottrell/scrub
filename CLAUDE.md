@@ -90,8 +90,9 @@ decide actions → replace → clean up leftovers → report → write output.
 
 ## Known gaps
 
-Detection is pattern-based. It misses street addresses, names in ALL CAPS or lowercase, and ID
-numbers with no label in front of them. These are the most likely next features.
+Detection is pattern-based. It misses non-US street addresses and US ones without a suffix
+(`street` in `address.ts` requires one, to avoid matching "3 Easy Steps"), names in ALL CAPS or
+lowercase, and ID numbers with no label in front of them.
 
 The real clipboard read/write (`clipboardy`, which uses `pbcopy`/`pbpaste` on macOS) is not
 covered by the automated tests; check clipboard changes by hand with `npm run dev`.

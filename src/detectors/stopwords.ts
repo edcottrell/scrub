@@ -21,7 +21,7 @@ export const DEFAULT_STOPWORDS: readonly string[] = [
   'Name', 'Full', 'First', 'Last', 'Middle', 'Member', 'Patient', 'Insured', 'Subscriber', 'Claim',
   'Claims', 'Policy', 'Plan', 'Group', 'Number', 'Account', 'Address', 'Phone', 'Email', 'Mobile',
   'Fax', 'Street', 'Avenue', 'Road', 'Drive', 'Lane', 'Suite', 'Apt', 'Floor', 'Box', 'City', 'State',
-  'Zip', 'County', 'Total', 'Amount', 'Balance', 'Due', 'Paid', 'Payment', 'Billing', 'Billed',
+  'Zip', 'Postal', 'Code', 'Postcode', 'County', 'Total', 'Amount', 'Balance', 'Due', 'Paid', 'Payment', 'Billing', 'Billed',
   'Statement', 'Invoice', 'Service', 'Services', 'Provider', 'Customer', 'Support', 'Team', 'Department',
   'Office', 'Center', 'Hospital', 'Clinic', 'Medical', 'Health', 'Insurance', 'Benefits', 'Coverage',
   'Inc', 'LLC', 'LLP', 'Corp', 'Co', 'Company', 'University', 'School', 'Bank', 'Status', 'Type',

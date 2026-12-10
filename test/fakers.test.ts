@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { passesLuhn } from '../src/detectors/identity.js';
 import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fakers/index.js';
+import { fakeAddress, fakePostalCode } from '../src/fakers/address.js';
 import { fakeDateTime } from '../src/fakers/datetime.js';
 import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
 import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
@@ -136,6 +137,25 @@ describe('ReplacementBook', () => {
     const a = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
     const b = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
     expect(a).toBe(b);
+  });
+});
+
+describe('fakeAddress', () => {
+  it('fakes the number, street, unit, city and ZIP, and keeps the suffix, directions and state', () => {
+    const fake = fakeAddress('4500 N. Oak Grove Avenue, Apt 4B, Springfield, IL 62704-1234', faker());
+    expect(fake).toMatch(/^[1-9]\d{3} N\. [A-Z][\w'-]+ Avenue, Apt \d[A-Z], [A-Z][\w' -]+, IL \d{5}-\d{4}$/);
+    expect(fake).not.toMatch(/Oak|Grove|Springfield|4500|62704/);
+  });
+
+  it('keeps ALL CAPS, ordinal streets, half numbers and line breaks', () => {
+    expect(fakeAddress('77 W 42ND ST STE 300, NEW YORK, NY 10036', faker())).toMatch(/^\d{2} W \d{1,2}(ST|ND|RD|TH) ST STE \d{3}, [A-Z' -]+, NY \d{5}$/);
+    expect(fakeAddress('12 1/2 Elm Rd', faker())).toMatch(/^\d{2} 1\/2 [A-Z][\w'-]+ Rd$/);
+    expect(fakeAddress('1600 Pennsylvania Avenue NW\nWashington, DC 20500', faker())).toMatch(/^\d{4} [A-Z][\w'-]+ Avenue NW\n[A-Z][\w' -]+, DC \d{5}$/);
+  });
+
+  it('fakes PO boxes and postal codes by shape', () => {
+    expect(fakeAddress('P.O. Box 1234', faker())).toMatch(/^P\.O\. Box \d{4}$/);
+    expect(fakePostalCode('SW1A 1AA', faker())).toMatch(/^[A-Z]{2}\d[A-Z] \d[A-Z]{2}$/);
   });
 });
 
