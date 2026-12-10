@@ -7,6 +7,16 @@ const INITIAL = String.raw`[A-Z]\.`;
 const NAME_TOKEN = String.raw`(?:${NAME_WORD}|${INITIAL})`;
 const SAME_LINE_GAP = String.raw`[ \t]+`;
 
+/** An ALL CAPS name word, as claims systems print them: DOE, O'BRIEN, MARY-KATE, MCDONALD. */
+export const CAPS_WORD = String.raw`(?:[A-Z]['’])?[A-Z]{2,}(?:['’-][A-Z]{2,})*`;
+/** Either case style, not followed by a colon (so the next label, "Phone:" or "DOB:", isn't taken as part of the name). */
+const ANY_WORD = String.raw`(?:${NAME_WORD}|${CAPS_WORD})(?![ \t]*[:#])`;
+/** An initial, with or without its period: "Q." or "Q". */
+const LOOSE_INITIAL = String.raw`[A-Z]\.?(?![\w'’-])`;
+const ANY_TOKEN = String.raw`(?:${ANY_WORD}|${LOOSE_INITIAL})`;
+/** "Jane Q. Doe", "JANE Q DOE", or "Last, First" order: "Doe, Jane", "DOE, JANE Q". */
+const LABELED_NAME_VALUE = String.raw`(?:${ANY_WORD},[ \t]*)?${ANY_WORD}(?:${SAME_LINE_GAP}${ANY_TOKEN}){0,3}`;
+
 const HONORIFICS = ['Mr', 'Mrs', 'Ms', 'Miss', 'Mx', 'Dr', 'Prof'];
 const NAME_LABELS = [
   'Name', 'Full Name', 'Patient', 'Patient Name', 'Insured', 'Insured Name', 'Subscriber', 'Subscriber Name',
@@ -32,7 +42,7 @@ export const labeledName: Detector = fromPattern({
   confidence: 'certain',
   priority: 46,
   pattern: new RegExp(
-    String.raw`\b(?:${NAME_LABELS.flatMap(labelVariants).join('|')})[ \t]*:[ \t]*(?<v>${NAME_WORD}(?:${SAME_LINE_GAP}${NAME_TOKEN}){0,3})(?![\w'-])`,
+    String.raw`\b(?:${NAME_LABELS.flatMap(labelVariants).join('|')})[ \t]*:[ \t]*(?<v>${LABELED_NAME_VALUE})(?![\w'-])`,
     'gd',
   ),
 });
@@ -96,4 +106,77 @@ export function greetingName(stopwords: ReadonlySet<string>): Detector {
     ),
     validate: (value) => !stopwords.has(value),
   });
+}
+
+/** True when `word` (in any case) is a stopword: "PLEASE", "Please" and "please" all are. */
+function isStopword(word: string, stopwords: ReadonlySet<string>): boolean {
+  const bare = word.replace(/[.,]$/, '');
+  const title = bare.charAt(0) + bare.slice(1).toLowerCase();
+  return stopwords.has(bare) || stopwords.has(title) || stopwords.has(bare.toUpperCase());
+}
+
+const LAST_FIRST = new RegExp(
+  String.raw`(?<![\w'’-])(?<last>${NAME_WORD}|${CAPS_WORD}),[ \t]*(?<first>${NAME_WORD}|${CAPS_WORD})(?:${SAME_LINE_GAP}(?<middle>${NAME_WORD}|${CAPS_WORD}|${LOOSE_INITIAL}))?(?![\w'’-])`,
+  'g',
+);
+
+/** "Doe, Jane", "DOE, JANE Q", "Smith, John A." — names in Last, First order. Asked about, not auto-replaced. */
+export function lastFirstNames(stopwords: ReadonlySet<string>): Detector {
+  return {
+    kind: 'name',
+    confidence: 'suspect',
+    priority: 21,
+    find: (text) =>
+      [...text.matchAll(LAST_FIRST)].flatMap((m) => {
+        const words = [m.groups?.last, m.groups?.first, m.groups?.middle].filter((w): w is string => w !== undefined);
+        const sameCase = (w: string): boolean => (w === w.toUpperCase()) === (words[0] === words[0]?.toUpperCase());
+        const middle = m.groups?.middle;
+        const value = middle && !/^[A-Z]\.?$/.test(middle) && isStopword(middle, stopwords) ? m[0].slice(0, m[0].lastIndexOf(middle)).trimEnd() : m[0];
+        const nameWords = words.slice(0, value === m[0] ? 3 : 2).filter((w) => !/^[A-Z]\.?$/.test(w));
+        if (nameWords.some((w) => isStopword(w, stopwords)) || !nameWords.every(sameCase)) return [];
+        return [makeMatch({ kind: 'name', confidence: 'suspect', priority: 21 }, value, m.index ?? 0)];
+      }),
+  };
+}
+
+/** Common ALL CAPS words in forms, headings and notices that are never names. */
+const CAPS_NON_NAMES = new Set([
+  'IMPORTANT', 'WARNING', 'ERROR', 'NOTICE', 'URGENT', 'CONFIDENTIAL', 'DENIED', 'APPROVED', 'PENDING', 'VOID',
+  'COPY', 'DRAFT', 'FINAL', 'PAGE', 'TOTAL', 'AMOUNT', 'BALANCE', 'PAID', 'DUE', 'CLAIM', 'MEMBER', 'PATIENT',
+  'PROVIDER', 'SERVICE', 'SERVICES', 'PLAN', 'GROUP', 'POLICY', 'BENEFITS', 'COVERAGE', 'DEDUCTIBLE', 'COPAY',
+  'COINSURANCE', 'ALLOWED', 'BILLED', 'CHARGES', 'ADJUSTMENT', 'EXPLANATION', 'STATEMENT', 'REMARKS', 'CODE',
+  'CODES', 'DATE', 'DATES', 'NUMBER', 'ID', 'NAME', 'ADDRESS', 'PHONE', 'FAX', 'EMAIL', 'USA', 'LLC', 'INC',
+  'CORP', 'LTD', 'NA', 'DOB', 'SSN', 'NPI', 'TIN', 'EIN', 'API', 'URL', 'HTTP', 'HTTPS', 'JSON', 'XML', 'PDF',
+  'OK', 'YES', 'NO', 'NOT', 'NONE', 'NEW', 'OLD', 'OPEN', 'CLOSED', 'ACTIVE', 'INACTIVE', 'TRUE', 'FALSE',
+  'NULL', 'TODO', 'FIXME', 'NOTE', 'READ', 'ONLY', 'MORE', 'INFO', 'DETAILS', 'CALL', 'NOW', 'FREE', 'SALE',
+  'OFF', 'ALL', 'RIGHTS', 'RESERVED', 'TERMS', 'CONDITIONS', 'PRIVACY', 'SECTION', 'PART', 'ITEM', 'TYPE',
+]);
+
+const CAPS_RUN = new RegExp(String.raw`(?<![\w'’-])${CAPS_WORD}(?:${SAME_LINE_GAP}(?:${CAPS_WORD}|${LOOSE_INITIAL}))+(?![\w'’-])`, 'g');
+
+/**
+ * Runs of two to four ALL CAPS words ("JANE DOE", "MARY K O'BRIEN"), trimmed of stopwords, with
+ * no common heading or form words inside. Asked about, not auto-replaced: capitals are noisy.
+ */
+export function capsNameRuns(stopwords: ReadonlySet<string>): Detector {
+  return {
+    kind: 'name',
+    confidence: 'suspect',
+    priority: 20,
+    find: (text) =>
+      [...text.matchAll(CAPS_RUN)].flatMap((run) => {
+        const words = wordsWithOffsets(run[0], run.index ?? 0);
+        const isStop = (w: { word: string }): boolean => isStopword(w.word, stopwords) || CAPS_NON_NAMES.has(w.word);
+        let from = 0;
+        let to = words.length;
+        while (from < to && isStop(words[from]!)) from++;
+        while (to > from && isStop(words[to - 1]!)) to--;
+        const kept = words.slice(from, to);
+        const nameWords = kept.filter((w) => !/^[A-Z]\.?$/.test(w.word));
+        if (nameWords.length < 2 || kept.length > 4 || kept.some(isStop)) return [];
+        const first = kept[0]!;
+        const last = kept[kept.length - 1]!;
+        return [makeMatch({ kind: 'name', confidence: 'suspect', priority: 20 }, text.slice(first.start, last.start + last.word.length), first.start)];
+      }),
+  };
 }

@@ -120,30 +120,37 @@ function ordinalSuffix(n: number): string {
 }
 
 /**
- * Fakes a name word by word. `words` maps original words to fakes so that
- * "Jane Smith" and later "Ms. Smith" stay consistent. The last word is a surname.
+ * Fakes a name word by word. `words` maps original words to fakes so that "Jane Smith",
+ * "Ms. Smith" and "SMITH, JANE" stay consistent. The surname is the last word, or in
+ * "Last, First" order everything before the comma. Spacing and commas are kept.
  */
 export function fakeName(original: string, faker: Faker, words: Map<string, string>): string {
-  const tokens = original.split(/(\s+)/);
-  const lastWordIndex = tokens.length - 1;
+  const tokens = original.split(/(\s+|,\s*)/);
+  const commaAt = tokens.findIndex((t) => t.startsWith(','));
+  const wordIndexes = tokens.flatMap((t, i) => (i % 2 === 0 && t !== '' ? [i] : []));
+  const lastWordIndex = wordIndexes.at(-1) ?? 0;
   return tokens
-    .map((token, i) => (/^\s*$/.test(token) ? token : fakeNameWord(token, i === lastWordIndex && i > 0, faker, words)))
+    .map((token, i) => {
+      if (i % 2 === 1 || token === '') return token;
+      const isSurname = commaAt >= 0 ? i < commaAt : i === lastWordIndex && wordIndexes.length > 1;
+      return fakeNameWord(token, isSurname, faker, words);
+    })
     .join('');
 }
 
+/** One mapping per word, whatever its case or trailing period; each occurrence keeps its own case and period. */
 function fakeNameWord(word: string, isSurname: boolean, faker: Faker, words: Map<string, string>): string {
-  const key = word.toLowerCase();
-  const known = words.get(key);
-  if (known) return known;
-  const fake = newNameWord(word, isSurname, faker);
+  const bare = word.replace(/\.$/, '');
+  const key = bare.toLowerCase();
+  const fake = words.get(key) ?? newNameWord(bare, isSurname, faker);
   words.set(key, fake);
-  return fake;
+  return matchCase(bare, fake) + (word.endsWith('.') ? '.' : '');
 }
 
 function newNameWord(word: string, isSurname: boolean, faker: Faker): string {
-  if (/^[A-Z]\.?$/.test(word)) return faker.string.alpha({ length: 1, casing: 'upper' }) + (word.endsWith('.') ? '.' : '');
+  if (/^[A-Z]$/.test(word)) return faker.string.alpha({ length: 1, casing: 'upper' });
   const generated = isSurname ? faker.person.lastName() : faker.person.firstName();
-  return matchCase(word, generated.replace(/\s+/g, '-'));
+  return generated.replace(/\s+/g, '-');
 }
 
 function pickExcluding(faker: Faker, min: number, max: number, excluded: readonly number[]): number {

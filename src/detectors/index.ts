@@ -6,7 +6,7 @@ import { creditCard, dateOfBirth, labeledSsn, personalDate, ssn } from './identi
 import { keyedValue } from './keyed.js';
 import { apiKey, headerOnNextLine, privateKey, urlCredentials } from './secrets.js';
 import { claimNumber, idNumber, insuranceId } from './labeled.js';
-import { greetingName, honorificName, labeledName, titleCaseRuns } from './names.js';
+import { capsNameRuns, greetingName, honorificName, labeledName, lastFirstNames, titleCaseRuns } from './names.js';
 import { DEFAULT_STOPWORDS } from './stopwords.js';
 import { longNumber, opaqueToken } from './suspects.js';
 import { bearerToken, cookie, ipAddress, jwt, secret, usernameJson, usernameParam } from './web.js';
@@ -24,7 +24,7 @@ export function buildDetectors(extraStopwords: readonly string[] = []): Detector
   return [
     privateKey, jwt, apiKey, bearerToken, cookie, urlCredentials, secret, headerOnNextLine, usernameParam, usernameJson, email, labeledSsn, ssn, streetAddress, postalCode, keyedValue, creditCard, usPhone, intlPhone, ipAddress,
     dateOfBirth, personalDate, insuranceId, claimNumber, idNumber, labeledName, honorificName,
-    titleCaseRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
+    lastFirstNames(stopwords), titleCaseRuns(stopwords), capsNameRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
   ];
 }
 
@@ -91,5 +91,5 @@ function isKnownName(group: Group, known: ReadonlySet<string>): boolean {
 }
 
 function nameWords(value: string): string[] {
-  return value.split(/\s+/).filter((w) => !/^[A-Z]\.?$/.test(w)).map((w) => w.toLowerCase());
+  return value.split(/[\s,]+/).filter((w) => !/^[A-Z]\.?$/.test(w)).map((w) => w.toLowerCase());
 }

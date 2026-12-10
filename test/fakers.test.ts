@@ -132,6 +132,17 @@ describe('fakeRecentDate', () => {
   });
 });
 
+describe('fakeName across formats', () => {
+  it('keeps one fake person across Title Case, ALL CAPS and Last, First, with each form keeping its own case', () => {
+    const f = faker();
+    const words = new Map<string, string>();
+    const [first = '', initial = '', last = ''] = fakeName('Jane Q. Doe', f, words).split(' ');
+    expect(fakeName('DOE, JANE Q', f, words)).toBe(`${last.toUpperCase()}, ${first.toUpperCase()} ${initial.replace('.', '')}`);
+    expect(fakeName('Doe, Jane', f, words)).toBe(`${last}, ${first}`);
+    expect(fakeName('jane doe', f, words)).toBe(`${first.toLowerCase()} ${last.toLowerCase()}`);
+  });
+});
+
 describe('ReplacementBook', () => {
   it('returns the same replacement for the same value', () => {
     const book = new ReplacementBook(faker());
