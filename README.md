@@ -63,8 +63,18 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | insuranceId | `Member ID:`, `Policy No.`, `Group #`, `MRN`, `Medicare` … | same shape |
 | claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |
 | idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
-| dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17, 1978` | random adult birthdate in the same format |
+| dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17th, 1978`, `17-Apr-1978`, `1978-04-17T00:00:00Z` | random adult birthdate in the same format |
 | name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …` | first/last names from faker, initials kept as initials |
+
+**Fields in structured data** are recognized by their key, in JSON, JavaScript objects, query
+strings, `.env` files and YAML: `"FirstName": "Jane"`, `cardId: 88401723`, `?MemberId=…`,
+`LAST_NAME=Doe`, `dob: 1978-04-17`. Case, `_` and `-` don't matter (`FirstName`, `first_name`,
+`FIRST-NAME`), and longer keys ending in a known one count too (`patientFirstName`,
+`primaryMemberId`, `patientDob`). Known keys cover names (first, last, middle, full, given,
+family, patient, member, subscriber …), dates of birth, SSNs, member/subscriber/group/policy/card/
+plan/Medicare/Medicaid/MRN IDs, claim and authorization numbers, and account, case, license,
+passport, employee and tax IDs. Plain `name` is not on the list, because in data it usually names
+a product or team.
 
 **Dates and times are left alone by default.** Text like `Wed Dec 09 2026 20:59:20`,
 `GMT-0500`, `UTC+05:30`, `Eastern Standard Time` and `2026-12-09T20:59:20-05:00` is never asked

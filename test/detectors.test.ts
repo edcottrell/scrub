@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { detectAll, groupMatches, promoteKnownNames, resolveOverlaps } from '../src/detectors/index.js';
 import { passesLuhn } from '../src/detectors/identity.js';
 import { dateTimeSpans, maskDateTimes } from '../src/detectors/datetime.js';
+import { kindForKey } from '../src/detectors/keyed.js';
 import { DEFAULT_STOPWORDS } from '../src/detectors/stopwords.js';
 import { findTitleCaseRuns } from '../src/detectors/names.js';
 import type { Kind, Match } from '../src/types.js';
@@ -165,6 +166,74 @@ describe('suspects', () => {
 
   it('does not flag short numbers or plain words', () => {
     expect(found('Order 12 of 2026 shipped on time')).toEqual([]);
+  });
+});
+
+describe('keyed values in structured data', () => {
+  const JSON_RECORD = '{"MemberId": "XJH884512093", "CardId": 88401723, "GroupId": "GRP-55821", "FirstName": "Jane", "LastName": "Doe", "DateOfBirth": "1978-04-17"}';
+
+  it('finds member, card and group IDs, names and dates of birth by their JSON keys', () => {
+    expect(certain(JSON_RECORD)).toEqual([
+      ['insuranceId', 'XJH884512093'],
+      ['insuranceId', '88401723'],
+      ['insuranceId', 'GRP-55821'],
+      ['name', 'Jane'],
+      ['name', 'Doe'],
+      ['dateOfBirth', '1978-04-17'],
+    ]);
+  });
+
+  it.each([
+    ['FirstName', 'name'], ['first_name', 'name'], ['FIRST-NAME', 'name'], ['patientFirstName', 'name'],
+    ['memberId', 'insuranceId'], ['primaryMemberId', 'insuranceId'], ['cardId', 'insuranceId'], ['group_id', 'insuranceId'],
+    ['dob', 'dateOfBirth'], ['patientDOB', 'dateOfBirth'], ['date_of_birth', 'dateOfBirth'], ['claimNumber', 'claimNumber'],
+    ['subscriber_ssn', 'ssn'], ['accountNumber', 'idNumber'],
+  ] as const)('maps key %s to %s', (key, kind) => {
+    expect(kindForKey(key)).toBe(kind);
+  });
+
+  it.each(['name', 'groupName', 'glob', 'cardinality', 'lastUpdated', 'url'])('ignores key %s', (key) => {
+    expect(kindForKey(key)).toBeUndefined();
+  });
+
+  it('reads query strings, env files, YAML and JavaScript objects', () => {
+    expect(certain('?MemberId=XJH884512093&FirstName=Jane')).toEqual([['insuranceId', 'XJH884512093'], ['name', 'Jane']]);
+    expect(certain('LAST_NAME="Van Doren"\nfullName: Jane Q. Doe\npatientDob: 1978-04-17')).toEqual([
+      ['name', 'Van Doren'],
+      ['name', 'Jane Q. Doe'],
+      ['dateOfBirth', '1978-04-17'],
+    ]);
+    expect(certain("{ firstName: 'Jane', groupId: null, cardId: \"\" }")).toEqual([['name', 'Jane']]);
+  });
+
+  it('reads JSON with escaped or curly quotes', () => {
+    const expected = [['insuranceId', '12345'], ['name', 'Jane'], ['dateOfBirth', '1978-04-17']];
+    expect(certain(String.raw`{"body": "{\"GroupId\":\"12345\",\"FirstName\":\"Jane\",\"DateOfBirth\":\"1978-04-17\"}"}`)).toEqual(expected);
+    expect(certain('“GroupId”: “12345”, “FirstName”: “Jane”, “DateOfBirth”: “1978-04-17”')).toEqual(expected);
+  });
+
+  it('finds pairs nested inside another value', () => {
+    expect(certain('url=https://x.example/a?MemberId=ABC123')).toEqual([['insuranceId', 'ABC123']]);
+  });
+
+  it('labels member IDs as insurance IDs, not usernames', () => {
+    expect(certain('?member_id=ABC12345&user_id=jdoe42')).toEqual([['insuranceId', 'ABC12345'], ['username', 'jdoe42']]);
+  });
+});
+
+describe('dates of birth', () => {
+  it.each([
+    ['DOB: 04/17/1978', '04/17/1978'],
+    ['D.O.B. 4/17/78', '4/17/78'],
+    ['Date of Birth: 1978/04/17', '1978/04/17'],
+    ['DOB: 17 April 1978', '17 April 1978'],
+    ['DOB: 17-Apr-1978', '17-Apr-1978'],
+    ['Birthdate: April 17th, 1978', 'April 17th, 1978'],
+    ['born on Apr. 17, 1978', 'Apr. 17, 1978'],
+    ['DOB:19780417', '19780417'],
+    ['Birthday: 1978-04-17T00:00:00Z', '1978-04-17T00:00:00Z'],
+  ])('finds %s', (text, value) => {
+    expect(certain(text)).toEqual([['dateOfBirth', value]]);
   });
 });
 

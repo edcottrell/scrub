@@ -19,6 +19,10 @@ npm run dev -- -n    # run from source with tsx; `-n` is a dry run that prints i
 Run both `npm test` and `npm run typecheck` before calling a change done. Vitest does not
 type-check, so a test run can pass while `tsc` fails.
 
+**Rebuild after changing `src/`.** The `scrub` command on the PATH (set up by `npm link`) runs the
+compiled `dist/cli.js`, not the source, while the tests and `npm run dev` use the source. Run
+`npm run build` before trying a change with the real `scrub` command, or it will run stale code.
+
 ## Architecture
 
 The pipeline in `src/run.ts` is: read input → load config → detect → group → ask about suspects →
@@ -40,6 +44,12 @@ decide actions → replace → clean up leftovers → report → write output.
 - **Grouping**: matches are collapsed to one `Group` per distinct value. A value matched as
   `certain` anywhere becomes `certain` everywhere, and `promoteKnownNames` makes a suspect name
   certain if all its words belong to an already-certain name.
+- **Keyed values** (`src/detectors/keyed.ts`): one detector for JSON, query-string, `.env` and YAML
+  pairs that picks each match's `kind` from the key (`KEY_KINDS`), so it reports several kinds.
+  Add new keys there rather than writing a new detector. Its value capture sits inside a lookahead
+  so a pair nested in another value (`url=…?MemberId=…`) is still found. Priority 72: above the
+  value-shape detectors (a phone-shaped member ID is still a member ID), below `dateOfBirth` (74),
+  so "Birthdate: April 17th, 1978" is taken whole instead of being cut at the comma.
 - **Dates and times** (`src/detectors/datetime.ts`): `detectAll` blanks out date/time spans with
   NUL characters (same length, so offsets don't move) before running the *suspect* detectors, so
   dates are never asked about. Certain detectors always see the original text, so a labeled date

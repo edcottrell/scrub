@@ -99,6 +99,13 @@ describe('value fakers', () => {
     expect(formatLike('04/17/1978', date)).toBe('01/05/1990');
     expect(formatLike('4/7/78', date)).toBe('1/5/90');
     expect(formatLike('APRIL 17, 1978', date)).toBe('JANUARY 5, 1990');
+    expect(formatLike('April 17th, 1978', date)).toBe('January 5th, 1990');
+    expect(formatLike('17 April 1978', date)).toBe('5 January 1990');
+    expect(formatLike('17-Apr-1978', date)).toBe('5-Jan-1990');
+    expect(formatLike('June 1, 1978', date)).toBe('January 5, 1990');
+    expect(formatLike('1978/04/17', date)).toBe('1990/01/05');
+    expect(formatLike('19780417', date)).toBe('19900105');
+    expect(formatLike('1978-04-17T00:00:00Z', date)).toBe('1990-01-05T00:00:00Z');
   });
 
   it('fakes names word by word and consistently', () => {

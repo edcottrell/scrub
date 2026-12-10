@@ -19,14 +19,23 @@ export const labeledSsn: Detector = fromPattern({
 });
 
 const MONTH = String.raw`(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?`;
-const DATE = String.raw`\d{1,2}[\/.-]\d{1,2}[\/.-](?:\d{4}|\d{2})|\d{4}-\d{2}-\d{2}|${MONTH}\s\d{1,2},?\s\d{4}`;
+const ORDINAL = String.raw`(?:st|nd|rd|th)?`;
+/** 04/17/1978, 4.17.78, 1978-04-17, 1978/04/17, 1978-04-17T00:00:00Z, 19780417, April 17(th), 1978, 17 April 1978, 17-Apr-1978 */
+const DATE = [
+  String.raw`\d{1,2}[\/.-]\d{1,2}[\/.-](?:\d{4}|\d{2})`,
+  String.raw`\d{4}(?<dsep>[-\/.])\d{1,2}\k<dsep>\d{1,2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?`,
+  String.raw`(?:19|20)\d{6}`,
+  String.raw`${MONTH}\s\d{1,2}${ORDINAL},?\s\d{4}`,
+  String.raw`\d{1,2}${ORDINAL}[\s-]${MONTH}[\s-],?\s?\d{4}`,
+].join('|');
 
 export const dateOfBirth: Detector = fromPattern({
   kind: 'dateOfBirth',
   confidence: 'certain',
-  priority: 50,
+  // Above keyed values (72), so "Birthdate: April 17th, 1978" is taken whole rather than cut at the comma.
+  priority: 74,
   pattern: new RegExp(
-    String.raw`\b(?:DOB|D\.O\.B\.?|Date\s+of\s+Birth|Birth\s*date|Birthday|Born(?:\s+on)?)\s*[:#-]?\s*(?<v>${DATE})(?!\d)`,
+    String.raw`\b(?:DOB|D\.O\.B\.?|Date\s+of\s+Birth|Birth\s*date|Birthday|Born(?:\s+on)?)\s*[:#-]?\s*(?<v>${DATE})(?![\dA-Za-z])`,
     'gid',
   ),
 });

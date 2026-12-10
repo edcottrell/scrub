@@ -84,6 +84,20 @@ describe('run', () => {
     expect(a.written[0]).toBe(b.written[0]);
   });
 
+  it('replaces every sensitive field in a JSON record by default', async () => {
+    const json = JSON.stringify({ MemberId: 'XJH884512093', CardId: '88401723', GroupId: 'GRP-55821', FirstName: 'Jane', LastName: 'Doe', DateOfBirth: '1978-04-17' }, null, 2);
+    const { deps, written } = fakeDeps(json);
+    await run(options, 'keep', deps);
+    const output = written[0] ?? '';
+    for (const original of ['XJH884512093', '88401723', 'GRP-55821', '"Jane"', '"Doe"', '1978-04-17']) {
+      expect(output).not.toContain(original);
+    }
+    const fake = JSON.parse(output) as Record<string, string>;
+    expect(fake.MemberId).toMatch(/^[A-Z]{3}\d{9}$/);
+    expect(fake.GroupId).toMatch(/^[A-Z]{3}-\d{5}$/);
+    expect(fake.DateOfBirth).toMatch(/^(19|20)\d\d-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/);
+  });
+
   it('leaves dates and times alone by default and fakes them with --paranoid', async () => {
     const text = 'Sent Wed Dec 09 2026 20:59:20 GMT-0500 (Eastern Standard Time)';
     const plain = fakeDeps(text);

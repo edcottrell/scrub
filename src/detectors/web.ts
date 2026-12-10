@@ -67,7 +67,8 @@ export function looksLikeSecretValue(value: string): boolean {
   return /\d/.test(value) || value.length >= 12 || (/[a-z]/.test(value) && /[A-Z]/.test(value));
 }
 
-const USER_KEYS = String.raw`user(?:[_-]?(?:name|id))?|login|uid|account[_-]?id|customer[_-]?id|member[_-]?id|email`;
+// Member IDs are insurance IDs, so keyed.ts handles them.
+const USER_KEYS = String.raw`user(?:[_-]?(?:name|id))?|login|uid|account[_-]?id|customer[_-]?id|email`;
 
 /** Usernames and user IDs in query strings and form bodies: ?user=jdoe&... */
 export const usernameParam: Detector = fromPattern({

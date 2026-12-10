@@ -2,6 +2,7 @@ import type { Detector, Group, Match } from '../types.js';
 import { email, intlPhone, usPhone } from './contact.js';
 import { findDateTimes, maskDateTimes } from './datetime.js';
 import { creditCard, dateOfBirth, labeledSsn, ssn } from './identity.js';
+import { keyedValue } from './keyed.js';
 import { claimNumber, idNumber, insuranceId } from './labeled.js';
 import { greetingName, honorificName, labeledName, titleCaseRuns } from './names.js';
 import { DEFAULT_STOPWORDS } from './stopwords.js';
@@ -19,7 +20,7 @@ export interface DetectOptions {
 export function buildDetectors(extraStopwords: readonly string[] = []): Detector[] {
   const stopwords = new Set([...DEFAULT_STOPWORDS, ...extraStopwords]);
   return [
-    jwt, bearerToken, cookie, secret, usernameParam, usernameJson, email, labeledSsn, ssn, creditCard, usPhone, intlPhone, ipAddress,
+    jwt, bearerToken, cookie, secret, usernameParam, usernameJson, email, labeledSsn, ssn, keyedValue, creditCard, usPhone, intlPhone, ipAddress,
     dateOfBirth, insuranceId, claimNumber, idNumber, labeledName, honorificName,
     titleCaseRuns(stopwords), greetingName(stopwords), opaqueToken, longNumber,
   ];

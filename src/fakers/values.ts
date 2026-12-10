@@ -71,12 +71,13 @@ export function fakeDate(original: string, faker: Faker): string {
 
 export function formatLike(original: string, date: Date): string | undefined {
   const [y, m, d] = [date.getUTCFullYear(), date.getUTCMonth() + 1, date.getUTCDate()];
-  const iso = /^\d{4}-\d{2}-\d{2}$/.exec(original);
-  if (iso) return `${y}-${pad(m, 2)}-${pad(d, 2)}`;
+  const iso = /^\d{4}([-/.]?)\d{2}\1\d{2}(?<time>[T ].*)?$/.exec(original);
+  if (iso) return [String(y), pad(m, 2), pad(d, 2)].join(iso[1] ?? '-') + (iso.groups?.time ?? '');
   const numeric = /^(\d{1,2})([/.-])(\d{1,2})\2(\d{2}|\d{4})$/.exec(original);
   if (numeric) return formatNumericDate(numeric, y, m, d);
-  const named = /^([A-Za-z]+)(\.?)(\s)(\d{1,2})(,?)(\s)(\d{4})$/.exec(original);
-  if (named) return formatNamedDate(named, y, m, d);
+  const compact = /^(?:19|20)\d{6}$/.exec(original);
+  if (compact) return `${y}${pad(m, 2)}${pad(d, 2)}`;
+  if (original.split(/[^A-Za-z]+/).some(isMonthWord)) return formatNamedDate(original, y, m, d);
   return undefined;
 }
 
@@ -88,11 +89,28 @@ function formatNumericDate(parts: RegExpExecArray, y: number, m: number, d: numb
   return `${month}${sep}${day}${sep}${year}`;
 }
 
-function formatNamedDate(parts: RegExpExecArray, y: number, m: number, d: number): string {
-  const [, word = '', dot = '', s1 = ' ', , comma = '', s2 = ' '] = parts;
+/** "April 17th, 1978", "17 April 1978", "17-Apr-1978": swaps the month name, day and year, keeping the rest. */
+function formatNamedDate(original: string, y: number, m: number, d: number): string {
   const full = MONTHS[m - 1] ?? 'January';
-  const month = word.length > 4 ? full : full.slice(0, 3);
-  return `${matchCase(word, month)}${dot}${s1}${d}${comma}${s2}${y}`;
+  return original
+    .replace(/[A-Za-z]+/g, (word) => (isMonthWord(word) ? matchCase(word, isFullMonth(word) ? full : full.slice(0, 3)) : word))
+    .replace(/(?<!\d)\d{4}(?!\d)/, String(y))
+    .replace(/(?<!\d)(\d{1,2})(st|nd|rd|th)?(?!\d)/, (_all, day: string, suffix?: string) =>
+      (day.length === 2 && day.startsWith('0') ? pad(d, 2) : String(d)) + (suffix ? ordinalSuffix(d) : ''));
+}
+
+function isMonthWord(word: string): boolean {
+  const lower = word.toLowerCase();
+  return lower.length >= 3 && MONTHS.some((name) => name.toLowerCase().startsWith(lower));
+}
+
+function isFullMonth(word: string): boolean {
+  return MONTHS.some((name) => name.toLowerCase() === word.toLowerCase());
+}
+
+function ordinalSuffix(n: number): string {
+  if (n >= 11 && n <= 13) return 'th';
+  return ['th', 'st', 'nd', 'rd'][n % 10] ?? 'th';
 }
 
 /**
