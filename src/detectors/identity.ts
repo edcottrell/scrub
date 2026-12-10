@@ -1,6 +1,6 @@
 import type { Detector } from '../types.js';
 import { isDigitCountBetween } from './contact.js';
-import { fromPattern } from './pattern.js';
+import { fromPattern, makeMatch } from './pattern.js';
 
 /** 123-45-6789 — dashed form only; other forms need a label (see labeledSsn). */
 export const ssn: Detector = fromPattern({
@@ -20,14 +20,20 @@ export const labeledSsn: Detector = fromPattern({
 
 const MONTH = String.raw`(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Sept|Oct|Nov|Dec)[a-z]*\.?`;
 const ORDINAL = String.raw`(?:st|nd|rd|th)?`;
-/** 04/17/1978, 4.17.78, 1978-04-17, 1978/04/17, 1978-04-17T00:00:00Z, 19780417, April 17(th), 1978, 17 April 1978, 17-Apr-1978 */
-const DATE = [
-  String.raw`\d{1,2}[\/.-]\d{1,2}[\/.-](?:\d{4}|\d{2})`,
-  String.raw`\d{4}(?<dsep>[-\/.])\d{1,2}\k<dsep>\d{1,2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?`,
-  String.raw`(?:19|20)\d{6}`,
-  String.raw`${MONTH}\s\d{1,2}${ORDINAL},?\s\d{4}`,
-  String.raw`\d{1,2}${ORDINAL}[\s-]${MONTH}[\s-],?\s?\d{4}`,
-].join('|');
+/**
+ * 04/17/1978, 4.17.78, 1978-04-17, 1978/04/17, 1978-04-17T00:00:00Z, 19780417, April 17(th), 1978,
+ * 17 April 1978, 17-Apr-1978. `id` keeps the inner group name unique when one regex holds two dates.
+ */
+function dateSource(id = ''): string {
+  return [
+    String.raw`\d{1,2}[\/.-]\d{1,2}[\/.-](?:\d{4}|\d{2})`,
+    String.raw`\d{4}(?<dsep${id}>[-\/.])\d{1,2}\k<dsep${id}>\d{1,2}(?:T\d{2}:\d{2}(?::\d{2}(?:\.\d+)?)?(?:Z|[+-]\d{2}:?\d{2})?)?`,
+    String.raw`(?:19|20)\d{6}`,
+    String.raw`${MONTH}\s\d{1,2}${ORDINAL},?\s\d{4}`,
+    String.raw`\d{1,2}${ORDINAL}[\s-]${MONTH}[\s-],?\s?\d{4}`,
+  ].join('|');
+}
+const DATE = dateSource();
 
 export const dateOfBirth: Detector = fromPattern({
   kind: 'dateOfBirth',
@@ -39,6 +45,38 @@ export const dateOfBirth: Detector = fromPattern({
     'gid',
   ),
 });
+
+const WEEKDAY_PREFIX = String.raw`(?:(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)[a-z]*\.?,?\s+)?`;
+const EVENTS = String.raw`Service|Admission|Admit|Discharge|Death|Injury|Accident|Visit|Encounter|Procedure|Surgery|Treatment|Onset|Incident|Loss`;
+const PERSONAL_DATE_LABEL = [
+  String.raw`Dates?\s+of\s+(?:${EVENTS})`,
+  String.raw`(?:${EVENTS}|Admitted|Discharged)\s+(?:Start\s+|End\s+|From\s+|To\s+)?Dates?`,
+  String.raw`(?:Admitted|Discharged|Died|Deceased|Expired)(?:\s+on)?`,
+  'DOS', 'DOD', 'DOI',
+].join('|');
+const RANGE = String.raw`\s*(?:-|–|—|to|through|thru)\s*`;
+const PERSONAL_DATE = new RegExp(
+  String.raw`\b(?:${PERSONAL_DATE_LABEL})\s*[:#-]?\s*${WEEKDAY_PREFIX}(?<v>${dateSource('1')})(?:${RANGE}${WEEKDAY_PREFIX}(?<w>${dateSource('2')}))?(?![\dA-Za-z])`,
+  'gid',
+);
+
+/**
+ * Dates that identify a person as much as a birthdate does, when a label says what they are:
+ * "Date of Service: 01/02/2026", "Admit Date 2026-01-02", "Discharged on Jan 5, 2026", "DOD: 3/4/2025",
+ * including a range ("Dates of Service: 01/02/2026 - 01/05/2026", both dates replaced).
+ */
+export const personalDate: Detector = {
+  kind: 'personalDate',
+  confidence: 'certain',
+  priority: 74,
+  find: (text) =>
+    [...text.matchAll(PERSONAL_DATE)].flatMap((m) =>
+      (['v', 'w'] as const).flatMap((g) => {
+        const span = m.indices?.groups?.[g];
+        return span ? [makeMatch(personalDate, text.slice(span[0], span[1]), span[0])] : [];
+      }),
+    ),
+};
 
 /** 13–19 digit numbers that pass the Luhn check. */
 export const creditCard: Detector = fromPattern({

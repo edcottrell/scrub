@@ -67,6 +67,7 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | claimNumber | `Claim #:`, `Prior Auth`, `Referral` … | same shape |
 | idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
 | dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17th, 1978`, `17-Apr-1978`, `1978-04-17T00:00:00Z` | random adult birthdate in the same format |
+| personalDate | labeled dates of service, admission, discharge, death, injury, accident, visit or procedure (`Date of Service: 01/02/2026`, `DOS 01/02/2026 - 01/05/2026`, `Discharged on Jan 5, 2026`, `DOD: 3/4/2025`) and matching fields (`serviceDate`, `admitDate`, `dateOfDeath`) | a date from the last ten years in the same format |
 | name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …` | first/last names from faker, initials kept as initials |
 | address | US street addresses with a number, name and suffix (`123 Main St`, `77 W 42ND ST STE 300`), PO boxes, and a following city/state/ZIP on the same or next line; `City, ST 12345` lines on their own | same layout: new numbers, a surname as the street name, a faker city; suffix, directions and state kept |
 | city | `city` / `town` fields in structured data | faker city |
@@ -85,7 +86,7 @@ a product or team.
 **Dates and times are left alone by default.** Text like `Wed Dec 09 2026 20:59:20`,
 `GMT-0500`, `UTC+05:30`, `Eastern Standard Time` and `2026-12-09T20:59:20-05:00` is never asked
 about, and a name next to it (`Sarah Mitchell Wed Dec 9`) is still found. A labeled date of birth
-is still replaced. With `-p`/`--paranoid`, dates and times are replaced too, as kind `dateTime`:
+and other labeled dates about a person (service, admission, discharge, death) are still replaced. With `-p`/`--paranoid`, dates and times are replaced too, as kind `dateTime`:
 each piece is faked as its own type, so `Wed Dec 09 2026 20:59:20 GMT-0500 (Eastern Standard
 Time)` might become `Mon Mar 02 2013 00:27:38 GMT+0900 (Central European Standard Time)`. The
 fake weekday doesn't match the fake date's real weekday. `-r` redacts them instead, and

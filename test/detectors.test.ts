@@ -354,6 +354,26 @@ describe('dates of birth', () => {
   });
 });
 
+describe('other dates about a person', () => {
+  it.each([
+    ['Date of Service: 01/02/2026', ['01/02/2026']],
+    ['Dates of Service: 01/02/2026 - 01/05/2026', ['01/02/2026', '01/05/2026']],
+    ['DOS 01/02/2026 through 01/05/2026', ['01/02/2026', '01/05/2026']],
+    ['Admit Date 2026-01-02', ['2026-01-02']],
+    ['Discharged on Jan 5, 2026', ['Jan 5, 2026']],
+    ['DOD: 3/4/2025', ['3/4/2025']],
+    ['Date of Death: Tuesday, March 4, 2025', ['March 4, 2025']],
+    ['Service From Date: 1/2/26', ['1/2/26']],
+    ['{"serviceDate": "2026-01-02", "dischargeDate": "01/05/2026"}', ['2026-01-02', '01/05/2026']],
+  ])('finds the dates in %j', (text, dates) => {
+    expect(certain(text)).toEqual(dates.map((d) => ['personalDate', d]));
+  });
+
+  it.each(['The service was great on 01/02/2026', 'DOI: 10.1000/182'])('leaves unlabeled or non-date values alone: %j', (text) => {
+    expect(certain(text)).toEqual([]);
+  });
+});
+
 describe('dates and times', () => {
   const JS_DATE = 'Wed Dec 09 2026 20:59:20 GMT-0500 (Eastern Standard Time)';
   const spansIn = (text: string): string[] => dateTimeSpans(text).map((s) => text.slice(s.start, s.end));
