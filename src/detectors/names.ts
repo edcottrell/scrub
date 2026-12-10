@@ -1,18 +1,31 @@
 import type { Detector, Match } from '../types.js';
 import { fromPattern, makeMatch } from './pattern.js';
 
+/**
+ * Characters used as an apostrophe in names: ' (straight), ’ (curly, U+2019), ʼ (modifier letter
+ * apostrophe, U+02BC, which some keyboards and autocorrect produce), ‘ (U+2018), ´ (acute accent,
+ * U+00B4) and ′ (prime, U+2032). Used both inside names and in word-boundary checks.
+ */
+export const APOSTROPHE = String.raw`'’ʼ‘´′`;
+/**
+ * What may join the parts of a name: the apostrophes plus the backtick (O`Brien). The backtick
+ * only counts between letters, never as a word boundary, so Markdown code spans like `Jane Doe`
+ * are still read normally.
+ */
+export const NAME_JOINER = APOSTROPHE + '`';
+
 /** A Title Case name word: Smith, O'Brien, Smith-Jones, McDonald. */
-export const NAME_WORD = String.raw`(?:[A-Z]['’])?[A-Z][a-z]+(?:[A-Z][a-z]+)?(?:['’-][A-Z]?[a-z]+)*`;
+export const NAME_WORD = String.raw`(?:[A-Z][${NAME_JOINER}])?[A-Z][a-z]+(?:[A-Z][a-z]+)?(?:[${NAME_JOINER}-][A-Z]?[a-z]+)*`;
 const INITIAL = String.raw`[A-Z]\.`;
 const NAME_TOKEN = String.raw`(?:${NAME_WORD}|${INITIAL})`;
 const SAME_LINE_GAP = String.raw`[ \t]+`;
 
 /** An ALL CAPS name word, as claims systems print them: DOE, O'BRIEN, MARY-KATE, MCDONALD. */
-export const CAPS_WORD = String.raw`(?:[A-Z]['’])?[A-Z]{2,}(?:['’-][A-Z]{2,})*`;
+export const CAPS_WORD = String.raw`(?:[A-Z][${NAME_JOINER}])?[A-Z]{2,}(?:[${NAME_JOINER}-][A-Z]{2,})*`;
 /** Either case style, not followed by a colon (so the next label, "Phone:" or "DOB:", isn't taken as part of the name). */
 const ANY_WORD = String.raw`(?:${NAME_WORD}|${CAPS_WORD})(?![ \t]*[:#])`;
 /** An initial, with or without its period: "Q." or "Q". */
-const LOOSE_INITIAL = String.raw`[A-Z]\.?(?![\w'’-])`;
+const LOOSE_INITIAL = String.raw`[A-Z]\.?(?![\w${APOSTROPHE}-])`;
 const ANY_TOKEN = String.raw`(?:${ANY_WORD}|${LOOSE_INITIAL})`;
 /** "Jane Q. Doe", "JANE Q DOE", or "Last, First" order: "Doe, Jane", "DOE, JANE Q". */
 const LABELED_NAME_VALUE = String.raw`(?:${ANY_WORD},[ \t]*)?${ANY_WORD}(?:${SAME_LINE_GAP}${ANY_TOKEN}){0,3}`;
@@ -31,7 +44,7 @@ export const honorificName: Detector = fromPattern({
   confidence: 'certain',
   priority: 45,
   pattern: new RegExp(
-    String.raw`\b(?:${HONORIFICS.join('|')})\.?${SAME_LINE_GAP}(?<v>${NAME_TOKEN}(?:${SAME_LINE_GAP}${NAME_WORD}){0,2})(?![\w'-])`,
+    String.raw`\b(?:${HONORIFICS.join('|')})\.?${SAME_LINE_GAP}(?<v>${NAME_TOKEN}(?:${SAME_LINE_GAP}${NAME_WORD}){0,2})(?![\w${APOSTROPHE}-])`,
     'gd',
   ),
 });
@@ -42,7 +55,7 @@ export const labeledName: Detector = fromPattern({
   confidence: 'certain',
   priority: 46,
   pattern: new RegExp(
-    String.raw`\b(?:${NAME_LABELS.flatMap(labelVariants).join('|')})[ \t]*:[ \t]*(?<v>${LABELED_NAME_VALUE})(?![\w'-])`,
+    String.raw`\b(?:${NAME_LABELS.flatMap(labelVariants).join('|')})[ \t]*:[ \t]*(?<v>${LABELED_NAME_VALUE})(?![\w${APOSTROPHE}-])`,
     'gd',
   ),
 });
@@ -52,7 +65,7 @@ export function labelVariants(label: string): string[] {
 }
 
 const TITLE_RUN = new RegExp(
-  String.raw`(?<![\w'’-])${NAME_TOKEN}(?:${SAME_LINE_GAP}${NAME_TOKEN})+(?![\w'’-])`,
+  String.raw`(?<![\w${APOSTROPHE}-])${NAME_TOKEN}(?:${SAME_LINE_GAP}${NAME_TOKEN})+(?![\w${APOSTROPHE}-])`,
   'g',
 );
 
@@ -101,7 +114,7 @@ export function greetingName(stopwords: ReadonlySet<string>): Detector {
     confidence: 'suspect',
     priority: 19,
     pattern: new RegExp(
-      String.raw`\b(?:Hi|Hello|Hey|Dear|Thanks|Thank\s+you|Regards|Sincerely|Cheers|Best),?\s+(?<v>${NAME_WORD})(?![\w'’-])`,
+      String.raw`\b(?:Hi|Hello|Hey|Dear|Thanks|Thank\s+you|Regards|Sincerely|Cheers|Best),?\s+(?<v>${NAME_WORD})(?![\w${APOSTROPHE}-])`,
       'gd',
     ),
     validate: (value) => !stopwords.has(value),
@@ -116,7 +129,7 @@ function isStopword(word: string, stopwords: ReadonlySet<string>): boolean {
 }
 
 const LAST_FIRST = new RegExp(
-  String.raw`(?<![\w'’-])(?<last>${NAME_WORD}|${CAPS_WORD}),[ \t]*(?<first>${NAME_WORD}|${CAPS_WORD})(?:${SAME_LINE_GAP}(?<middle>${NAME_WORD}|${CAPS_WORD}|${LOOSE_INITIAL}))?(?![\w'’-])`,
+  String.raw`(?<![\w${APOSTROPHE}-])(?<last>${NAME_WORD}|${CAPS_WORD}),[ \t]*(?<first>${NAME_WORD}|${CAPS_WORD})(?:${SAME_LINE_GAP}(?<middle>${NAME_WORD}|${CAPS_WORD}|${LOOSE_INITIAL}))?(?![\w${APOSTROPHE}-])`,
   'g',
 );
 
@@ -152,7 +165,7 @@ const CAPS_NON_NAMES = new Set([
   'OFF', 'ALL', 'RIGHTS', 'RESERVED', 'TERMS', 'CONDITIONS', 'PRIVACY', 'SECTION', 'PART', 'ITEM', 'TYPE',
 ]);
 
-const CAPS_RUN = new RegExp(String.raw`(?<![\w'’-])${CAPS_WORD}(?:${SAME_LINE_GAP}(?:${CAPS_WORD}|${LOOSE_INITIAL}))+(?![\w'’-])`, 'g');
+const CAPS_RUN = new RegExp(String.raw`(?<![\w${APOSTROPHE}-])${CAPS_WORD}(?:${SAME_LINE_GAP}(?:${CAPS_WORD}|${LOOSE_INITIAL}))+(?![\w${APOSTROPHE}-])`, 'g');
 
 /**
  * Runs of two to four ALL CAPS words ("JANE DOE", "MARY K O'BRIEN"), trimmed of stopwords, with

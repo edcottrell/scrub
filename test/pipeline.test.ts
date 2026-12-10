@@ -84,6 +84,17 @@ describe('run', () => {
     expect(a.written[0]).toBe(b.written[0]);
   });
 
+  it('gives one fake to a surname written with different apostrophes', async () => {
+    const { deps, written } = fakeDeps("Patient: Sean O'Brien\nSean OʼBrien\nO’BRIEN, SEAN");
+    await run(options, 'ask', deps);
+    expect(deps.ask).not.toHaveBeenCalled();
+    const [line1 = '', line2 = '', line3 = ''] = (written[0] ?? '').split('\n');
+    const surname = line1.split(' ').at(-1) ?? '';
+    expect(line2.split(' ').at(-1)).toBe(surname);
+    expect(line3.split(',')[0]).toBe(surname.toUpperCase());
+    expect(written[0]).not.toMatch(/Brien|BRIEN/);
+  });
+
   it('replaces ALL CAPS and Last, First copies of a known name without asking', async () => {
     const { deps, written } = fakeDeps('Patient: Jane Q. Doe\nJANE DOE\nDoe, Jane');
     await run(options, 'ask', deps);
