@@ -16,8 +16,10 @@ export function maskOriginal(value: string): string {
   });
 }
 
+/** Shortens a value for the report table, showing line breaks as ↵ so a multi-line value stays on one row. */
 export function truncate(value: string, max = 40): string {
-  return value.length <= max ? value : `${value.slice(0, max - 1)}…`;
+  const oneLine = value.replace(/\r?\n/g, ' ↵ ');
+  return oneLine.length <= max ? oneLine : `${oneLine.slice(0, max - 1)}…`;
 }
 
 const ACTION_LABEL: Record<Action, string> = { fake: 'faked', redact: 'redacted', keep: 'kept' };
