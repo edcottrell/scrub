@@ -160,6 +160,13 @@ describe('scrub helpers', () => {
 });
 
 describe('report', () => {
+  it('keeps a multi-line value on one row', () => {
+    const entry: ReportEntry = { kind: 'address', confidence: 'certain', original: '1 Elm St\nSpringfield, IL 62704', replacement: '2 Oak St\nSalem, IL 12345', action: 'fake', count: 1 };
+    const report = formatReport({ entries: [entry], leaks: [] });
+    expect(report.split('\n')).toHaveLength(2);
+    expect(report).toContain('2 Oak St ↵ Salem, IL 12345');
+  });
+
   it('masks originals', () => {
     expect(maskOriginal('Jane Smith')).toBe('J*** S****');
     expect(maskOriginal('123-45-6789')).toBe('***-**-****');
