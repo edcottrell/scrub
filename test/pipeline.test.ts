@@ -83,6 +83,21 @@ describe('run', () => {
     await run(options, 'fake', b.deps);
     expect(a.written[0]).toBe(b.written[0]);
   });
+
+  it('leaves dates and times alone by default and fakes them with --paranoid', async () => {
+    const text = 'Sent Wed Dec 09 2026 20:59:20 GMT-0500 (Eastern Standard Time)';
+    const plain = fakeDeps(text);
+    await run(options, 'ask', plain.deps);
+    expect(plain.written[0]).toBe(text);
+    expect(plain.deps.ask).not.toHaveBeenCalled();
+
+    const paranoid = fakeDeps(text);
+    await run(parseOptions(['--seed', '1', '--paranoid']), 'ask', paranoid.deps);
+    expect(paranoid.deps.ask).not.toHaveBeenCalled();
+    expect(paranoid.written[0]).not.toContain('Wed Dec 09 2026');
+    expect(paranoid.written[0]).not.toContain('Eastern Standard Time');
+    expect(paranoid.written[0]).toMatch(/^Sent [A-Z][a-z]{2} [A-Z][a-z]{2} \d{2} \d{4} \d{2}:\d{2}:\d{2} GMT[+-]\d{4} \([A-Za-z -]+ Time\)$/);
+  });
 });
 
 describe('resolveSuspects', () => {
@@ -163,7 +178,8 @@ describe('config', () => {
 
 describe('options', () => {
   it('parses flags', () => {
-    expect(parseOptions(['-r', '-s', 'redact', '--seed', '5', '-n'])).toMatchObject({ mode: 'redact', suspects: 'redact', seed: 5, dryRun: true });
+    expect(parseOptions(['-r', '-s', 'redact', '--seed', '5', '-n'])).toMatchObject({ mode: 'redact', suspects: 'redact', seed: 5, dryRun: true, paranoid: false });
+    expect(parseOptions(['-p']).paranoid).toBe(true);
   });
 
   it('rejects bad values', () => {

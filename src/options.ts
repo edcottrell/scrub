@@ -10,6 +10,7 @@ export interface Options {
   readonly stdout: boolean;
   readonly dryRun: boolean;
   readonly quiet: boolean;
+  readonly paranoid: boolean;
   readonly seed?: number;
   readonly configPath?: string;
   readonly help: boolean;
@@ -30,6 +31,8 @@ Options:
       --stdout           Write the result to stdout instead of the clipboard
   -n, --dry-run          Print the result to stdout; leave the clipboard alone
   -q, --quiet            Don't print the report
+  -p, --paranoid         Also replace dates and times ("Wed Dec 09", "GMT-0500",
+                         "Eastern Standard Time"), which are left alone by default
       --seed <n>         Seed the fake-data generator (repeatable output)
   -c, --config <path>    Config file (default: ~/.config/scrub/config.json)
   -h, --help             Show this help
@@ -46,6 +49,7 @@ export function parseOptions(argv: readonly string[]): Options {
       stdout: { type: 'boolean' },
       'dry-run': { type: 'boolean', short: 'n' },
       quiet: { type: 'boolean', short: 'q' },
+      paranoid: { type: 'boolean', short: 'p' },
       seed: { type: 'string' },
       config: { type: 'string', short: 'c' },
       help: { type: 'boolean', short: 'h' },
@@ -59,6 +63,7 @@ export function parseOptions(argv: readonly string[]): Options {
     stdout: values.stdout ?? false,
     dryRun: values['dry-run'] ?? false,
     quiet: values.quiet ?? false,
+    paranoid: values.paranoid ?? false,
     seed: parseSeed(values.seed),
     configPath: values.config,
     help: values.help ?? false,

@@ -40,6 +40,13 @@ decide actions → replace → clean up leftovers → report → write output.
 - **Grouping**: matches are collapsed to one `Group` per distinct value. A value matched as
   `certain` anywhere becomes `certain` everywhere, and `promoteKnownNames` makes a suspect name
   certain if all its words belong to an already-certain name.
+- **Dates and times** (`src/detectors/datetime.ts`): `detectAll` blanks out date/time spans with
+  NUL characters (same length, so offsets don't move) before running the *suspect* detectors, so
+  dates are never asked about. Certain detectors always see the original text, so a labeled date
+  of birth or a date-shaped ID is still caught. `--paranoid` additionally reports each span as a
+  certain `dateTime` match at priority 25, below every other certain detector, and
+  `src/fakers/datetime.ts` fakes it piece by piece. Don't add date words such as `Jan` or `Sun` to
+  the stopwords to quiet the questions instead: that would hide real names like "Jan Smith" or "Sun Li".
 - **Fakers** (`src/fakers/`): `ReplacementBook` caches replacements so every occurrence of a value
   gets the same substitute, and maps name words individually so "Jane Q. Doe", "Ms. Doe" and
   "Jane Doe" stay one fake person. Kinds without a dedicated faker use `fakeByShape` (letters →

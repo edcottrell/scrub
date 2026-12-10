@@ -36,6 +36,7 @@ npm link           # puts `scrub` on your PATH
 scrub                      # clipboard → scrub → clipboard, asking about uncertain values
 scrub -r                   # redact confident matches instead of faking them
 scrub -s fake              # don't ask; fake uncertain values too
+scrub -p                   # paranoid: also replace dates and times
 scrub -n                   # dry run: print the result instead of copying it
 pbpaste | scrub --stdin --stdout -s redact > clean.txt
 scrub --seed 42            # same input + seed → same fakes
@@ -64,6 +65,15 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | idNumber | `Account #`, `Case`, `Ref`, `Ticket`, `Passport`, `License`, `NPI` … | same shape |
 | dateOfBirth | `DOB: 04/17/1978`, `Date of Birth: April 17, 1978` | random adult birthdate in the same format |
 | name | `Dr. Jane Smith`, `Patient Name: Jane Q. Smith`, `From: …` | first/last names from faker, initials kept as initials |
+
+**Dates and times are left alone by default.** Text like `Wed Dec 09 2026 20:59:20`,
+`GMT-0500`, `UTC+05:30`, `Eastern Standard Time` and `2026-12-09T20:59:20-05:00` is never asked
+about, and a name next to it (`Sarah Mitchell Wed Dec 9`) is still found. A labeled date of birth
+is still replaced. With `-p`/`--paranoid`, dates and times are replaced too, as kind `dateTime`:
+each piece is faked as its own type, so `Wed Dec 09 2026 20:59:20 GMT-0500 (Eastern Standard
+Time)` might become `Mon Mar 02 2013 00:27:38 GMT+0900 (Central European Standard Time)`. The
+fake weekday doesn't match the fake date's real weekday. `-r` redacts them instead, and
+`"actions": { "dateTime": "keep" }` in the config turns them off again.
 
 **Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), single names
 after greetings and sign-offs (`Hi Marcus,`), bare numbers of 6+ digits, and opaque

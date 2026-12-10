@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { passesLuhn } from '../src/detectors/identity.js';
 import { createFaker, firstDifferent, redact, ReplacementBook } from '../src/fakers/index.js';
+import { fakeDateTime } from '../src/fakers/datetime.js';
 import { charSourceFrom, fakeByShape, hexCasing, matchCase, pourDigits } from '../src/fakers/shape.js';
 import { fakeCreditCard, fakeDate, fakeEmail, fakeIpAddress, fakeJwt, fakeName, fakePhone, fakeSsn, formatLike } from '../src/fakers/values.js';
 
@@ -128,6 +129,47 @@ describe('ReplacementBook', () => {
     const a = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
     const b = new ReplacementBook(createFaker(9)).replacementFor('name', 'Jane Doe', 'fake');
     expect(a).toBe(b);
+  });
+});
+
+describe('fakeDateTime', () => {
+  const WEEKDAY = '(?:Mon|Tue|Wed|Thu|Fri|Sat|Sun)';
+  const MONTH = '(?:Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sep|Oct|Nov|Dec)';
+
+  it('fakes a JavaScript date string piece by piece, keeping its layout', () => {
+    const fake = fakeDateTime('Wed Dec 09 2026 20:59:20 GMT-0500', faker());
+    expect(fake).toMatch(new RegExp(`^${WEEKDAY} ${MONTH} (0[1-9]|1\\d|2[0-8]) 20[0-3]\\d ([01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d GMT[+-](0[1-9]|1[0-2])00$`));
+  });
+
+  it('keeps full names full, abbreviations short, and ordinals correct', () => {
+    expect(fakeDateTime('Wednesday, December 9th', faker())).toMatch(/^[A-Z][a-z]+day, [A-Z][a-z]+ \d{1,2}(st|nd|rd|th)$/);
+    for (let seed = 0; seed < 50; seed++) {
+      const [, day = '', suffix] = /(\d+)(st|nd|rd|th)$/.exec(fakeDateTime('Dec 9th', createFaker(seed))) ?? [];
+      const n = Number(day);
+      const expected = n >= 11 && n <= 13 ? 'th' : ({ 1: 'st', 2: 'nd', 3: 'rd' } as Record<number, string>)[n % 10] ?? 'th';
+      expect(suffix, `day ${day}`).toBe(expected);
+    }
+    expect(fakeDateTime('WED DEC', faker())).toMatch(new RegExp(`^${WEEKDAY.toUpperCase()} ${MONTH.toUpperCase()}$`));
+  });
+
+  it('keeps 12-hour times 12-hour', () => {
+    expect(fakeDateTime('Dec 9, 2026 8:59 PM', faker())).toMatch(/^[A-Z][a-z]{2} \d{1,2}, 20[0-3]\d ([1-9]|1[0-2]):[0-5]\d PM$/);
+  });
+
+  it('fakes ISO timestamps with valid parts', () => {
+    expect(fakeDateTime('2026-12-09T20:59:20.123-05:00', faker())).toMatch(/^20[0-3]\d-(0[1-9]|1[0-2])-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d\.\d{3}[+-]\d{2}:00$/);
+  });
+
+  it('replaces a zone name with a different zone name', () => {
+    const fake = fakeDateTime('Eastern Standard Time', faker());
+    expect(fake).toMatch(/ Time$/);
+    expect(fake).not.toBe('Eastern Standard Time');
+  });
+
+  it('is used for the dateTime kind', () => {
+    const book = new ReplacementBook(faker());
+    expect(book.replacementFor('dateTime', 'Wed Dec 09', 'fake')).toMatch(new RegExp(`^${WEEKDAY} ${MONTH} \\d{2}$`));
+    expect(book.replacementFor('dateTime', 'Wed Dec 09', 'redact')).toBe('*** *** **');
   });
 });
 

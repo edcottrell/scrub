@@ -1,5 +1,6 @@
 import type { Detector, Group, Match } from '../types.js';
 import { email, intlPhone, usPhone } from './contact.js';
+import { findDateTimes, maskDateTimes } from './datetime.js';
 import { creditCard, dateOfBirth, labeledSsn, ssn } from './identity.js';
 import { claimNumber, idNumber, insuranceId } from './labeled.js';
 import { greetingName, honorificName, labeledName, titleCaseRuns } from './names.js';
@@ -11,6 +12,8 @@ export interface DetectOptions {
   /** Values (case-insensitive) that should never be flagged. */
   readonly ignore?: readonly string[];
   readonly extraStopwords?: readonly string[];
+  /** Also replace date and time text ("Wed Dec 09", "GMT-0500") instead of only leaving it out of the questions. */
+  readonly paranoid?: boolean;
 }
 
 export function buildDetectors(extraStopwords: readonly string[] = []): Detector[] {
@@ -24,7 +27,11 @@ export function buildDetectors(extraStopwords: readonly string[] = []): Detector
 
 export function detectAll(text: string, options: DetectOptions = {}): Match[] {
   const ignore = new Set((options.ignore ?? []).map((v) => v.toLowerCase()));
-  const found = buildDetectors(options.extraStopwords).flatMap((d) => d.find(text));
+  // Suspect detectors never see date/time text, so "Wed Dec" or "Eastern Standard" is never asked
+  // about. Certain detectors see everything, so a labeled date of birth is still found.
+  const masked = maskDateTimes(text);
+  const found = buildDetectors(options.extraStopwords).flatMap((d) => d.find(d.confidence === 'suspect' ? masked : text));
+  if (options.paranoid) found.push(...findDateTimes(text));
   return resolveOverlaps(found.filter((m) => !ignore.has(m.value.toLowerCase())));
 }
 

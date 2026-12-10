@@ -13,6 +13,7 @@ export const KINDS = [
   'claimNumber',
   'idNumber',
   'dateOfBirth',
+  'dateTime',
   'name',
   'number',
   'token',
