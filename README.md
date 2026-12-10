@@ -51,7 +51,7 @@ Ctrl-C during the questions cancels without touching the clipboard.
 | Kind | Examples | Fake |
 |---|---|---|
 | email | `jane.doe@acme.com` | name-based address at `example.com/.net/.org` |
-| phone | `(610) 555-2187`, `+1 610…`, `+44 20 7946 0958` | same format; US numbers use fictional 555-01xx; country code kept |
+| phone | `610-555-2187`, `(610) 555-2187`, `+1 (610) 555-2187`, `+16105552187`, with `x123` / `ext. 45` extensions; `+44 20 7946 0958`, `00 44 …`; national numbers with a trunk 0 (`020 7946 0958`, `07700 900123`); any layout after `Phone:`, `Tel:`, `Mobile:`, `Cell:`, `Fax:`; `phone`/`mobile` fields | same format; US numbers use fictional 555-01xx; country code, trunk 0 and extension label kept |
 | ssn | `123-45-6789`, `SSN: 123456789` | valid-structure SSN, same separators |
 | creditCard | Luhn-valid 13–19 digits | same length/spacing and first digit, valid Luhn |
 | ipAddress | public IPv4 (not 127.x) | RFC 5737 documentation range (192.0.2.x etc.) |
@@ -107,7 +107,7 @@ ICD-10 codes (`E11.9` anywhere, `E119` after `ICD-10:` or `Dx:`), text after `Di
 become common medications with new doses, keeping units and directions. Unlabeled drug names in free
 text are not detected.
 
-**Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), ALL CAPS runs of 2–4 words (`JANE DOE`, skipping common heading words like `PLEASE NOTE`), names in Last, First order (`Doe, Jane`), single names
+**Asked about (suspects):** other Title Case runs of 2+ words (`Sarah Mitchell`), ALL CAPS runs of 2–4 words (`JANE DOE`, skipping common heading words like `PLEASE NOTE`), names in Last, First order (`Doe, Jane`), unformatted 10-digit numbers that are valid US phone numbers, single names
 after greetings and sign-offs (`Hi Marcus,`), bare numbers of 6+ digits, and opaque
 letter/digit tokens of 8+ characters. A suspect made only of words from a confidently found
 name (e.g. a `Jane Doe` signature after `Patient: Jane Q. Doe`) is replaced without asking.

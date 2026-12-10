@@ -10,20 +10,29 @@ export function fakeEmail(original: string, faker: Faker): string {
   return original === original.toLowerCase() ? email.toLowerCase() : email;
 }
 
-/** 10-digit North American numbers become 555-01xx fictional numbers; others keep their shape. */
+/**
+ * North American numbers become fictional 555-01xx numbers; others keep their country code (or
+ * leading trunk 0) and shape. An extension keeps its label and gets new digits.
+ */
 export function fakePhone(original: string, faker: Faker): string {
+  const ext = /^(.*?)([ \t]*(?:x|ext\.?|extension)[ \t]*)(\d{1,6})$/i.exec(original);
+  if (ext) return fakePhone(ext[1] ?? '', faker) + (ext[2] ?? '') + fakeByShape(ext[3] ?? '', charSourceFrom(faker));
   const digits = original.replace(/\D/g, '');
-  const hasCountryCode = digits.length === 11 && digits.startsWith('1');
-  if (digits.length !== 10 && !hasCountryCode) return fakeKeepingCountryCode(original, faker);
+  const nanp = (digits.length === 10 && /^[2-9]/.test(digits)) || (digits.length === 11 && /^1[2-9]/.test(digits) && !/^\s*0/.test(original));
+  if (!nanp) return fakeKeepingCountryCode(original, faker);
+  const hasCountryCode = digits.length === 11;
   const area = String(faker.number.int({ min: 201, max: 989 }));
   const line = `01${faker.string.numeric(2)}`;
   return pourDigits(original, `${hasCountryCode ? '1' : ''}${area}555${line}`);
 }
 
-/** "+44 20 7946 0958" keeps "+44 " and fakes the rest. */
+/** "+44 20 7946 0958" keeps "+44 ", "0044 20 …" keeps "0044 ", and "020 7946 0958" keeps its leading 0. */
 function fakeKeepingCountryCode(original: string, faker: Faker): string {
-  const prefix = /^\+\d+[ .-]?/.exec(original)?.[0] ?? '';
-  return prefix + fakeByShape(original.slice(prefix.length), charSourceFrom(faker));
+  const prefix = /^(?:\+|00[ ]?)\d{1,3}[ .-]?/.exec(original)?.[0] ?? '';
+  const rest = fakeByShape(original.slice(prefix.length), charSourceFrom(faker));
+  // After a trunk 0 the next digit can't be 0 too: "00" is the international prefix.
+  const fixed = prefix ? rest : rest.replace(/^(\(?0[ -]?)0/, (_all, lead: string) => lead + String(faker.number.int({ min: 1, max: 9 })));
+  return prefix + fixed;
 }
 
 export function fakeSsn(original: string, faker: Faker): string {
